@@ -95,7 +95,7 @@ class callback {
             if ($status === 'success') {
                 $order->payment_complete();
             } else {
-                $order->update_status($status);
+                $order->update_status_if_unpaid($status);
                 notifications::notify($order, $status);
             }
 
@@ -167,7 +167,7 @@ class callback {
             if ($status === 'success') {
                 $order->payment_complete();
             } else {
-                $order->update_status($status);
+                $order->update_status_if_unpaid($status);
             }
             $order->add_note_from_transaction($trans);
 
@@ -214,7 +214,7 @@ class callback {
             }
 
             if ($order->get_status() !== 'success') {
-                $order->update_status('processing');
+                $order->update_status_if_unpaid('processing');
             }
 
             $msg = get_string('paymentresponse', 'paygw_paymob', $order->get_status());
@@ -222,13 +222,13 @@ class callback {
 
         } else if ($status !== 'failed') {
 
-            $order->update_status($status);
+            $order->update_status_if_unpaid($status);
             $msg = get_string('paymentcancelled', 'paygw_paymob', $gatewaymsg);
             $type = \core\notification::INFO;
 
         } else {
 
-            $order->update_status('failed');
+            $order->update_status_if_unpaid('failed');
             $msg = get_string('paymentcancelled', 'paygw_paymob', $gatewaymsg);
             $type = \core\notification::ERROR;
         }

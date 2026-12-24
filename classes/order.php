@@ -16,6 +16,7 @@
 
 namespace paygw_paymob;
 
+use core\lock\lock_config;
 use core_payment\local\entities\payable;
 use core_payment\helper;
 
@@ -406,10 +407,69 @@ class order {
     }
 
     /**
+     * Run a callback while no other request can change this order.
+     * The status and the payment id are loaded again first: another request may have changed them.
+     * @param callable $callback
+     */
+    private function run_locked(callable $callback) {
+        global $DB;
+
+        $lock = lock_config::get_lock_factory('paygw_paymob')->get_lock('order_' . $this->id, 30);
+        if (!$lock) {
+            throw new \moodle_exception('locktimeout');
+        }
+
+        try {
+            $record = $DB->get_record(self::TABLENAME, ['id' => $this->id], 'id, status, payment_id', MUST_EXIST);
+            $this->status = $record->status;
+            $this->paymentid = $record->payment_id;
+            $callback();
+        } finally {
+            $lock->release();
+        }
+    }
+
+    /**
+     * Is the order paid and delivered? It stays so after a refund: it must not be delivered again.
+     * @return bool
+     */
+    public function is_paid() {
+        $statuses = ['success', 'void', 'voided', 'refund', 'refunded'];
+        return in_array($this->status, $statuses) && !empty($this->paymentid);
+    }
+
+    /**
+     * Update the status, but never change a paid order back to an unpaid one: the return page and the webhook come at
+     * nearly the same time, and an order that looks unpaid again would be delivered twice.
+     * @param string $status
+     */
+    public function update_status_if_unpaid($status) {
+        $this->run_locked(function () use ($status) {
+            if (!$this->is_paid() || in_array($status, ['void', 'voided', 'refund', 'refunded'])) {
+                $this->update_status($status);
+            }
+        });
+    }
+
+    /**
      * Save the payment and process the order
      * This will automatically update the record.
+     * An order is delivered once, even if the confirmation of the payment is received many times.
      */
     public function payment_complete() {
+        $this->run_locked(function () {
+            if ($this->is_paid()) {
+                requester::log('order already delivered');
+                return;
+            }
+            $this->save_and_deliver();
+        });
+    }
+
+    /**
+     * Save the payment and deliver the order. Must be called from payment_complete() only, which holds the lock.
+     */
+    private function save_and_deliver() {
         $paymentid = helper::save_payment($this->get_account_id(),
                                 $this->component,
                                 $this->paymentarea,
