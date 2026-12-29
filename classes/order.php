@@ -455,11 +455,18 @@ class order {
      * Apply a transaction from a webhook whose hmac was verified.
      * The hmac does not sign merchant_order_id, so nothing proves that the transaction belongs to this order:
      * a transaction of another order is refused, and so is a payment smaller than the price of this order.
-     * @param array $obj the cleaned transaction data
+     * The signed values are joined without separators, so their form is checked too.
+     * @param array $raw the transaction data as received, before any cleaning
      * @param string $status the status of the transaction
      * @return ?string why the transaction was refused, or null if it was applied
      */
-    public function apply_signed_transaction(array $obj, string $status): ?string {
+    public function apply_signed_transaction(array $raw, string $status): ?string {
+        if (!security::is_unambiguous($raw, $this->get_integration_ids_configured())) {
+            $this->alert_admins($raw, 'unexpected form of the signed values');
+            return 'unexpected form of the signed values';
+        }
+        $obj = security::clean_param('', $raw);
+
         $pmorderid = (string)($obj['order']['id'] ?? $obj['order_id'] ?? '');
         $transid = (string)($obj['id'] ?? '');
         if ($pmorderid === '' || $transid === '') {
@@ -467,7 +474,7 @@ class order {
         }
 
         // Two requests must not use the same payment for two orders at once.
-        $lock = lock_config::get_lock_factory('paygw_paymob')->get_lock('payment_' . $pmorderid, 30);
+        $lock = lock_config::get_lock_factory('paygw_paymob')->get_lock('transaction_' . $transid, 30);
         if (!$lock) {
             throw new \moodle_exception('locktimeout');
         }
@@ -485,6 +492,7 @@ class order {
                     $obj['data_message'] = "Not delivered: paid $paid cents $currency, expected "
                         . $this->get_amount_cents() . " cents {$this->currency}";
                     $this->add_note_from_transaction($obj);
+                    $this->alert_admins($raw, $obj['data_message']);
                     return 'the amount or currency does not match the order';
                 }
                 $this->payment_complete();
@@ -499,6 +507,45 @@ class order {
         }
 
         return null;
+    }
+
+    /**
+     * All integration ids that the gateway account knows.
+     * @return string[]
+     */
+    private function get_integration_ids_configured(): array {
+        $ids = [];
+        foreach ($this->get_gateway_config()->integrationidshidden as $entry) {
+            $ids[] = trim(explode(':', $entry)[0]);
+        }
+        return $ids;
+    }
+
+    /**
+     * Tell the admins that a confirmation was refused: the buyer may have paid and received nothing.
+     * @param array $raw the transaction data as received
+     * @param string $reason
+     */
+    private function alert_admins(array $raw, string $reason): void {
+        $a = (object)[
+            'orderid' => $this->id,
+            'transid' => clean_param((string)($raw['id'] ?? ''), PARAM_ALPHANUMEXT),
+            'reason'  => clean_param($reason, PARAM_TEXT),
+        ];
+        foreach (get_admins() as $admin) {
+            $message = new \core\message\message();
+            $message->component         = 'moodle';
+            $message->name              = 'errors';
+            $message->userfrom          = \core_user::get_noreply_user();
+            $message->userto            = $admin;
+            $message->subject           = get_string('refused_subject', 'paygw_paymob', $a);
+            $message->fullmessage       = get_string('refused_message', 'paygw_paymob', $a);
+            $message->fullmessageformat = FORMAT_PLAIN;
+            $message->fullmessagehtml   = '';
+            $message->smallmessage      = $message->subject;
+            $message->notification      = 1;
+            message_send($message);
+        }
     }
 
     /**

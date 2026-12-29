@@ -86,6 +86,7 @@ final class signed_transaction_test extends \advanced_testcase {
             'order' => ['id' => 300],
             'amount_cents' => 10000,
             'currency' => 'EGP',
+            'created_at' => '2026-12-29T10:00:00.000000',
             'integration_id' => 100,
             'source_data' => ['type' => 'card', 'sub_type' => 'visa'],
         ];
@@ -125,6 +126,53 @@ final class signed_transaction_test extends \advanced_testcase {
         $order->apply_signed_transaction($this->transaction(), 'success');
         $this->assertNull($order->apply_signed_transaction($this->transaction(['id' => 600]), 'refunded'));
         $this->assertSame('refunded', $order->get_status());
+    }
+
+    /**
+     * Digits moved between two signed values keep the same hmac, and must still be refused.
+     */
+    public function test_moved_digits_are_refused(): void {
+        global $DB;
+        $order = $this->create_order();
+        $signed = $this->transaction(['amount_cents' => 100, 'owner' => 9, 'pending' => false, 'success' => true]);
+        foreach (['error_occured', 'has_parent_transaction', 'is_3d_secure', 'is_auth', 'is_capture',
+                'is_refunded', 'is_standalone_payment', 'is_voided'] as $flag) {
+            $signed[$flag] = false;
+        }
+        $signed['source_data']['pan'] = '1234';
+
+        $moved = [
+            // Amount and time: 100 + 2026-... read as 1002026 + -...
+            ['amount_cents' => '1002026', 'created_at' => substr($signed['created_at'], 4)],
+            // Transaction id and integration id: 555 + 100 read as 5551 + 00.
+            ['id' => '5551', 'integration_id' => '00'],
+        ];
+        $key = 'secretkey';
+        $hmac = $this->sign($signed, $key);
+        foreach ($moved as $change) {
+            $forged = array_replace($signed, $change);
+            $this->assertTrue(security::verify_hmac($key, ['obj' => $forged], null, $hmac));
+            $this->assertNotNull($order->apply_signed_transaction($forged, 'success'));
+        }
+        $this->assertSame(0, $DB->count_records('payments', ['gateway' => 'paymob']));
+    }
+
+    /**
+     * The hmac of a transaction, as Paymob calculates it.
+     * @param array $obj
+     * @param string $key
+     * @return string
+     */
+    private function sign(array $obj, string $key): string {
+        $text = '';
+        foreach (['amount_cents', 'created_at', 'currency', 'error_occured', 'has_parent_transaction', 'id',
+                'integration_id', 'is_3d_secure', 'is_auth', 'is_capture', 'is_refunded', 'is_standalone_payment',
+                'is_voided', 'order', 'owner', 'pending'] as $name) {
+            $value = $name === 'order' ? $obj['order']['id'] : $obj[$name];
+            $text .= is_bool($value) ? utils::bool_to_string($value) : $value;
+        }
+        $text .= $obj['source_data']['pan'] . $obj['source_data']['sub_type'] . $obj['source_data']['type'];
+        return hash_hmac('sha512', $text . utils::bool_to_string($obj['success']), $key);
     }
 
     public function test_hmac_with_empty_key_is_refused(): void {

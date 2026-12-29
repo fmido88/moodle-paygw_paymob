@@ -92,7 +92,7 @@ class callback {
 
             $order->verify_order_changeable(true, $status);
 
-            $refused = $order->apply_signed_transaction($obj, $status);
+            $refused = $order->apply_signed_transaction($jsondata['obj'], $status);
             if ($refused !== null) {
                 debugging("Paymob transaction refused for order $orderid: $refused");
                 die("Order not updated: $orderid");
