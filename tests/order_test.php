@@ -89,7 +89,7 @@ final class order_test extends advanced_testcase {
         $this->assertSame(5000, $order->get_amount_cents());
         $this->assertSame('enrol_fee', $order->get_component());
         $this->assertSame('fee', $order->get_paymentarea());
-        $this->assertSame($this->instanceid, $order->get_itemid());
+        $this->assertSame($this->instanceid, (int)$order->get_itemid());
     }
 
     public function test_setters_update_db_and_intention_id(): void {
