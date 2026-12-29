@@ -1,0 +1,186 @@
+<?php
+namespace paygw_paymob;
+
+use advanced_testcase;
+
+final class security_test extends advanced_testcase {
+    protected function tearDown(): void {
+        parent::tearDown();
+        $_GET = [];
+        $_POST = [];
+        $_REQUEST = [];
+        $_SERVER = [];
+    }
+
+    public function test_filter_var_uses_superglobals_and_cleaning(): void {
+        $_GET['example'] = ' test ';
+        $this->assertSame('test', security::filter_var('example', 'GET'));
+
+        $_SERVER['REQUEST_METHOD'] = 'POST';
+        $_SERVER['HTTP_HOST'] = 'example.com';
+        $this->assertSame('example.com', security::filter_var('HTTP_HOST', 'SERVER'));
+    }
+
+    public function test_clean_param_recursively_processes_arrays_and_booleans(): void {
+        $value = [
+            'id' => '100',
+            'success' => '1',
+            'nested' => [
+                'is_voided' => '0',
+                'name' => ' test ',
+            ],
+        ];
+
+        $cleaned = security::clean_param('root', $value);
+        $this->assertSame(100, $cleaned['id']);
+        $this->assertSame(true, $cleaned['success']);
+        $this->assertSame(false, $cleaned['nested']['is_voided']);
+        $this->assertSame('test', $cleaned['nested']['name']);
+    }
+
+    public function test_verify_hmac_accept_success(): void {
+        $key = 'secretkey123456789';
+        $data = [
+            'type' => 'TRANSACTION',
+            'obj' => [
+                'amount_cents' => '100',
+                'created_at' => '2025-01-01',
+                'currency' => 'EGP',
+                'error_occured' => false,
+                'has_parent_transaction' => false,
+                'id' => '555',
+                'integration_id' => '12',
+                'is_3d_secure' => false,
+                'is_auth' => false,
+                'is_capture' => false,
+                'is_refunded' => false,
+                'is_standalone_payment' => false,
+                'is_voided' => false,
+                'order' => ['id' => '77'],
+                'owner' => '33',
+                'pending' => false,
+                'source_data' => ['pan' => '1234', 'type' => 'card', 'sub_type' => 'visa'],
+                'success' => true,
+            ],
+        ];
+
+        $string = '' .
+            $data['obj']['amount_cents'] .
+            $data['obj']['created_at'] .
+            $data['obj']['currency'] .
+            'false' .
+            'false' .
+            $data['obj']['id'] .
+            $data['obj']['integration_id'] .
+            'false' .
+            'false' .
+            'false' .
+            'false' .
+            'false' .
+            'false' .
+            $data['obj']['order']['id'] .
+            $data['obj']['owner'] .
+            'false' .
+            $data['obj']['source_data']['pan'] .
+            $data['obj']['source_data']['sub_type'] .
+            $data['obj']['source_data']['type'] .
+            'true';
+
+        $data['hmac'] = hash_hmac('sha512', $string, $key);
+        $this->assertTrue(security::verify_hmac($key, $data, null, $data['hmac']));
+    }
+
+    public function test_verify_hmac_flash_success(): void {
+        $key = 'flashsecretkey12345';
+        $intention = ['amount' => 10000, 'cents' => 100, 'id' => '987'];
+        $data = ['hmac' => hash_hmac('sha512', '100.00' . $intention['id'], $key)];
+
+        $this->assertTrue(security::verify_hmac($key, $data, $intention));
+    }
+
+    public function test_verify_legacy_hmac_get_transaction_success(): void {
+        $_SERVER['REQUEST_METHOD'] = 'GET';
+
+        $key = 'legacysecret123';
+        $data = [
+            'amount_cents' => '200',
+            'created_at' => '2025-01-01',
+            'currency' => 'EGP',
+            'error_occured' => 'false',
+            'has_parent_transaction' => 'false',
+            'id' => '101',
+            'integration_id' => '5',
+            'is_3d_secure' => 'false',
+            'is_auth' => 'false',
+            'is_capture' => 'false',
+            'is_refunded' => 'false',
+            'is_standalone_payment' => 'false',
+            'is_voided' => 'false',
+            'order' => '88',
+            'owner' => '11',
+            'pending' => 'false',
+            'source_data_pan' => '9999',
+            'source_data_sub_type' => 'visa',
+            'source_data_type' => 'card',
+            'success' => 'true',
+        ];
+
+        $string = '' .
+            $data['amount_cents'] .
+            $data['created_at'] .
+            $data['currency'] .
+            $data['error_occured'] .
+            $data['has_parent_transaction'] .
+            $data['id'] .
+            $data['integration_id'] .
+            $data['is_3d_secure'] .
+            $data['is_auth'] .
+            $data['is_capture'] .
+            $data['is_refunded'] .
+            $data['is_standalone_payment'] .
+            $data['is_voided'] .
+            $data['order'] .
+            $data['owner'] .
+            $data['pending'] .
+            $data['source_data_pan'] .
+            $data['source_data_sub_type'] .
+            $data['source_data_type'] .
+            $data['success'];
+
+        $_REQUEST['hmac'] = hash_hmac('sha512', $string, $key);
+        $this->assertTrue(security::verify_legacy_hmac($key, $data, 'TRANSACTION'));
+    }
+
+    public function test_verify_legacy_hmac_post_token_success(): void {
+        $_SERVER['REQUEST_METHOD'] = 'POST';
+        $_REQUEST['hmac'] = 'ignored';
+
+        $key = 'legacytokenkey123';
+        $data = [
+            'type' => 'TOKEN',
+            'obj' => [
+                'card_subtype' => 'visa',
+                'created_at' => '2025-01-01',
+                'email' => 'test@example.com',
+                'id' => '222',
+                'masked_pan' => '**** **** **** 1234',
+                'merchant_id' => '77',
+                'order_id' => '88',
+                'token' => 'tok_123',
+            ],
+        ];
+
+        $string = '' .
+            $data['obj']['card_subtype'] .
+            $data['obj']['created_at'] .
+            $data['obj']['email'] .
+            $data['obj']['id'] .
+            $data['obj']['masked_pan'] .
+            $data['obj']['merchant_id'] .
+            $data['obj']['order_id'] .
+            $data['obj']['token'];
+
+        $_REQUEST['hmac'] = hash_hmac('sha512', $string, $key);
+        $this->assertTrue(security::verify_legacy_hmac($key, $data, 'TOKEN'));
+    }
+}

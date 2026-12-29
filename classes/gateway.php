@@ -43,7 +43,7 @@ class gateway extends \core_payment\gateway {
      */
     public static function get_supported_currencies(): array {
         global $PAGE;
-        if (!empty($PAGE->context) && $PAGE->context instanceof \context) {
+        if (!empty(@$PAGE->context) && $PAGE->context instanceof \context) {
             $context = $PAGE->context;
         } else {
             $context = \context_system::instance();
@@ -61,7 +61,7 @@ class gateway extends \core_payment\gateway {
                 continue;
             }
             $config = $gateway->get_configuration();
-            $currencies = array_merge($currencies, self::get_available_currencies($config));
+            $currencies = \array_merge($currencies, self::get_available_currencies($config));
         }
 
         return array_unique($currencies);

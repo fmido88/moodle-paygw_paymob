@@ -16,6 +16,9 @@
 
 namespace paygw_paymob;
 
+use core\exception\moodle_exception;
+use stdClass;
+
 /**
  * Class utils
  *
@@ -33,7 +36,7 @@ class utils {
      *                         else it return array of strings to be uses as options for integrations
      * @return array
      */
-    public static function get_integration_ids_from_string($integrationids, $returndata = false) {
+    public static function get_integration_ids_from_string(string $integrationids, bool $returndata = false): array {
         return self::get_integration_ids_from_array(explode(',', $integrationids), $returndata);
     }
     /**
@@ -44,7 +47,7 @@ class utils {
      *                         else it return array of strings to be uses as options for integrations
      * @return array
      */
-    public static function get_integration_ids_from_array($integrationids, $returndata = false) {
+    public static function get_integration_ids_from_array(array $integrationids, bool $returndata = false): array {
         $output = [];
         foreach ($integrationids as $entry) {
             $parts = explode( ':', $entry );
@@ -82,7 +85,7 @@ class utils {
      * @param string $currency
      * @return array[int] keyed by method type
      */
-    public static function get_payment_methods(config $config, string $currency) {
+    public static function get_payment_methods(config $config, string $currency): array {
         $all = $config->integrationidshidden;
         $integrations = self::get_integration_ids_from_array($all, true);
 
@@ -91,14 +94,14 @@ class utils {
         $out = [];
         $types = ['card', 'wallet', 'aman', 'kiosk'];
         foreach ($integrations as $key => $object) {
-            if (!in_array($key, $ids)
+            if (!\in_array($key, $ids)
                 || $object->currency !== $currency) {
                 unset($integrations[$key]);
                 continue;
             }
 
             $type = strtolower($object->type);
-            if (in_array($type, $types)) {
+            if (\in_array($type, $types)) {
                 $out[$type] = $object->id;
             }
         }
@@ -111,13 +114,13 @@ class utils {
      * @param array $integrationids
      * @return string
      */
-    public static function integration_ids_to_string($integrationids) {
-        $string = '';
+    public static function integration_ids_to_string(array $integrationids): string {
+        $all = [];
         foreach ($integrationids as $entry) {
-            $whole = implode(':', $entry);
-            $string .= $whole . ',';
+            $all[] = implode(':', $entry);
         }
-        return $string;
+
+        return implode(',', $all);
     }
 
     /**
@@ -125,7 +128,7 @@ class utils {
      * @param string $code
      * @return string
      */
-    public static function get_country_code($code) {
+    public static function get_country_code(string $code): string {
         if (empty($code)) {
             return '';
         }
@@ -138,19 +141,20 @@ class utils {
      * @param bool $value
      * @return string
      */
-    public static function bool_to_string($value) {
+    public static function bool_to_string(bool $value): string {
         $value = clean_param($value, PARAM_BOOL);
-        if ($value) {
-            return 'true';
-        }
-        return 'false';
+        return $value ? 'true' : 'false';
     }
+
     /**
      * Get the api url from private or public key
      * @param string $key
      * @param bool $throw throw exception if cannot get the url
+     *
+     * @throws moodle_exception
+     * @return string the base url for the api calls.
      */
-    public static function get_api_url($key, $throw = false) {
+    public static function get_api_url(string $key, bool $throw = false): string {
         if (empty($key)) {
             $countrycode = 'egy';
         } else {
@@ -161,38 +165,39 @@ class utils {
         switch ($countrycode) {
             case 'are':
             case 'uae':
-                $apiurl = 'https://uae.' . $domain;
+                $apiurl = "https://uae.{$domain}";
                 break;
             case 'eg':
             case 'egy':
-                $apiurl = 'https://accept.' . $domain;
+                $apiurl = "https://accept.{$domain}";
                 break;
             case 'pak':
-                $apiurl = 'https://paymob.com.pk';
+                $apiurl = "https://{$domain}.pk";
                 break;
             case 'ksa':
             case 'sau':
-                $apiurl = 'https://ksa.' . $domain;
+                $apiurl = "https://ksa.{$domain}";
                 break;
             case 'omn':
-                $apiurl = 'https://oman.' . $domain;
+                $apiurl = "https://oman.{$domain}";
                 break;
             default:
                 if (!$throw) {
                     return false;
                 }
-                throw new \moodle_exception('unsupportedcountry', 'paygw_paymob');
+                throw new moodle_exception('unsupportedcountry', 'paygw_paymob');
         }
         return $apiurl;
     }
 
     /**
      * Match modes (live or test)
+     * making sure that the two keys belongs to the same mode.
      * @param string $publickey
      * @param string $privatekey
      * @return bool
      */
-    public static function match_mode($publickey, $privatekey) {
+    public static function match_mode(string $publickey, string $privatekey): bool {
         $pubkeymode = self::get_mode($publickey);
         $seckeymode = self::get_mode($privatekey);
 
@@ -205,9 +210,9 @@ class utils {
     /**
      * Check if the mode is live or not.
      * @param string $key
-     * @return int
+     * @return int 0 if not live, 1 for staging and -1 for undefined.
      */
-    public static function is_live($key) {
+    public static function is_live(string $key): int {
         $mode = self::get_mode($key);
         if (empty($mode)) {
             return -1;
@@ -221,7 +226,7 @@ class utils {
      * @return string live or test
      */
     public static function get_mode(string $code): string {
-        return (string)substr($code, 7, 4);
+        return substr($code, 7, 4);
     }
 
     /**
@@ -231,17 +236,17 @@ class utils {
      * @param string $type 'private' or 'public'
      * @return bool
      */
-    public static function verify_key($key, $type) {
-        if (strlen($key) < 20) {
+    public static function verify_key(string $key, string $type): bool {
+        if (\strlen($key) < 20) {
             return false;
         }
 
         $parts = explode('_', $key);
 
-        if (count($parts) !== 4
-            || strlen($parts[0]) !== 3
-            || strlen($parts[1]) !== 2
-            || strlen($parts[2]) !== 4) {
+        if (\count($parts) !== 4
+            || \strlen($parts[0]) !== 3
+            || \strlen($parts[1]) !== 2
+            || \strlen($parts[2]) !== 4) {
             return false;
         }
 
@@ -270,7 +275,7 @@ class utils {
      * @param string $publickey
      * @return bool
      */
-    public static function match_countries($privatekey, $publickey) {
+    public static function match_countries(string $privatekey, string $publickey): bool {
         $pubkey = self::get_country_code($publickey);
         $seckey = self::get_country_code($privatekey);
         return $pubkey === $seckey;
@@ -281,7 +286,7 @@ class utils {
      * @param array|object $obj
      * @return string
      */
-    public static function get_order_status($obj) {
+    public static function get_order_status(array|stdClass $obj): string {
         $obj = (array)$obj;
         $success  = $obj['success'] ?? false;
         $voided   = $obj['is_voided'] ?? false;
@@ -326,7 +331,7 @@ class utils {
      * @param string $merchantintentionid
      * @return ?int
      */
-    public static function extract_order_id($merchantintentionid) {
+    public static function extract_order_id(?string $merchantintentionid): ?int {
         if (empty($merchantintentionid)) {
             return null;
         }
@@ -342,21 +347,16 @@ class utils {
      * @param string $country
      * @return string
      */
-    public static function get_time_zone($country) {
-        switch ( $country ) {
-            case 'omn':
-                return 'Asia/Muscat';
-            case 'pak':
-                return 'Asia/Karachi';
-            case 'ksa':
-            case 'sau':
-                return 'Asia/Riyadh';
-            case 'are':
-            case 'uae':
-                return 'Asia/Dubai';
-            case 'egy':
-            default:
-                return 'Africa/Cairo';
-        }
+    public static function get_time_zone(string $country): string {
+        global $CFG;
+        $default = !empty($CFG->timezone) ? $CFG->timezone : 'Africa/Cairo';
+        return match($country) {
+            'omn' => 'Asia/Muscat',
+            'ksa', 'sau' => 'Asia/Riyadh',
+            'pak' => 'Asia/Karachi',
+            'are', 'uae' => 'Asia/Dubai',
+            'egy' => 'Africa/Cairo',
+            default => $default,
+        };
     }
 }

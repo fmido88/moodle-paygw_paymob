@@ -72,7 +72,7 @@ class legacy_requester {
      * @param array $data
      * @return object|string object of returned data or string on error.
      */
-    private function http_post($urlpath, $data = []) {
+    protected function http_post($urlpath, $data = []) {
         global $CFG;
         require_once($CFG->libdir."/filelib.php");
         $curl = new \curl();
@@ -119,7 +119,7 @@ class legacy_requester {
             return $request->token;
         }
 
-        debugging("Requesting tokken failed" . $request);
+        debugging("Requesting tokken failed" . json_encode($request));
         return false;
     }
 
@@ -150,7 +150,7 @@ class legacy_requester {
             return $order->id;
         }
 
-        debugging("Requesting order failed. " . $order);
+        debugging("Requesting order failed. " . json_encode($order));
         return false;
     }
 

@@ -16,6 +16,8 @@
 
 namespace paygw_paymob;
 
+use stdClass;
+
 /**
  * Class actions
  *
@@ -28,13 +30,13 @@ class actions extends requester {
      * The order instance
      * @var order
      */
-    private \paygw_paymob\order $order;
+    private order $order;
 
     /**
      * Ready for payment actions.
-     * @param \paygw_paymob\order|int $order
+     * @param order|int $order
      */
-    public function __construct($order) {
+    public function __construct(order|int $order) {
         if (is_number($order)) {
             $this->order = new order($order);
         } else if ($order instanceof order) {
@@ -53,7 +55,7 @@ class actions extends requester {
      * @param int $amountcents the amount to be refunded (0 will refund the total amount)
      * @return bool
      */
-    public function refund($amountcents = 0) {
+    public function refund(int $amountcents = 0): bool {
         if (!$transid = $this->order->get_transaction_id(-1)) {
             self::debug('There is no transaction id for this order');
             return false;
@@ -82,7 +84,7 @@ class actions extends requester {
      * Void a transaction.
      * @return bool
      */
-    public function void() {
+    public function void(): bool {
         if (!$transid = $this->order->get_transaction_id(-1)) {
             self::debug('There is no transaction id for this order');
             return false;
@@ -122,7 +124,7 @@ class actions extends requester {
         $url = str_replace('{transaction_id}', $transid, $url);
 
         $request = $this->request($url, [], 'GET');
-        if (is_string($request) || empty($request->order)) {
+        if (\is_string($request) || empty($request->order)) {
             self::debug($request);
             return false;
         }
@@ -156,10 +158,10 @@ class actions extends requester {
     /**
      * As the requested data is to much and not all needed, so we just
      * filter it to the most required data
-     * @param object $data
+     * @param stdClass $data
      * @return array
      */
-    private function parse_inquiry_data($data) {
+    private function parse_inquiry_data(stdClass $data): array {
         $return = [];
         $order = $data->order;
         $card = $data->payment_source ?? $data->data->card_num;

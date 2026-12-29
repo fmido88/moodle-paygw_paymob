@@ -15,11 +15,15 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 namespace paygw_paymob\ajax;
+use core_external\external_api;
+use core_external\external_function_parameters;
+use core_external\external_single_structure;
+use core_external\external_value;
 use paygw_paymob\requester;
+use paygw_paymob\utils;
+use stdClass;
 
 defined('MOODLE_INTERNAL') || die();
-global $CFG;
-require_once($CFG->libdir . '/externallib.php');
 
 /**
  * Class admin
@@ -28,18 +32,18 @@ require_once($CFG->libdir . '/externallib.php');
  * @copyright  2024 Mohammad Farouk <phun.for.physics@gmail.com>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-class admin extends \external_api {
+class admin extends external_api {
     /**
      * Parameters descriptions for get_admin_options()
-     * @return \external_description
+     * @return external_function_parameters
      */
     public static function get_admin_options_parameters() {
-        return new \external_function_parameters(
+        return new external_function_parameters(
             [
-                'apikey'     => new \external_value(PARAM_TEXT, 'The paymob api key'),
-                'privatekey' => new \external_value(PARAM_TEXT, 'The private (secret) key'),
-                'publickey'  => new \external_value(PARAM_TEXT, 'The public key'),
-                'accountid'  => new \external_value(PARAM_INT, 'the payment account id'),
+                'apikey'     => new external_value(PARAM_TEXT, 'The paymob api key'),
+                'privatekey' => new external_value(PARAM_TEXT, 'The private (secret) key'),
+                'publickey'  => new external_value(PARAM_TEXT, 'The public key'),
+                'accountid'  => new external_value(PARAM_INT, 'the payment account id'),
             ]
         );
     }
@@ -64,8 +68,8 @@ class admin extends \external_api {
 
         $integrationids = $requester->get_integration_ids();
 
-        $data = new \stdClass;
-        $data->integration_ids_hidden = \paygw_paymob\utils::integration_ids_to_string($integrationids);
+        $data = new stdClass();
+        $data->integration_ids_hidden = utils::integration_ids_to_string($integrationids);
         $data->hmac_hidden = $requester->get_hmac();
         $data->accountid = $params['accountid'];
         $data->gateway = 'paymob';
@@ -79,12 +83,12 @@ class admin extends \external_api {
     }
     /**
      * Returned parameters from get_admin_options()
-     * @return \external_description
+     * @return external_single_structure
      */
     public static function get_admin_options_returns() {
-        return new \external_single_structure([
-                'integration_ids' => new \external_value(PARAM_TEXT, 'Json array of ids'),
-                'hmac'            => new \external_value(PARAM_TEXT, 'hmac'),
+        return new external_single_structure([
+                'integration_ids' => new external_value(PARAM_TEXT, 'Json array of ids'),
+                'hmac'            => new external_value(PARAM_TEXT, 'hmac'),
         ]);
     }
 }

@@ -220,7 +220,7 @@ class order {
      * @param int $return -1 the parent transaction, 1 last one, 0 array of all
      * @return int|array[int]|null
      */
-    public function get_transaction_id($return = -1) {
+    public function get_transaction_id(int $return = -1) {
         $notes = $this->get_order_notes();
         if (empty($notes)) {
             return null;
@@ -506,7 +506,7 @@ class order {
      * @return int
      */
     public function add_order_note_data($integrationid, $type, $subtype, $transid, $paymobid, $extra = '') {
-        global $DB, $OUTPUT;
+        global $DB;
 
         $data = [
             'orderid'       => $this->id,
