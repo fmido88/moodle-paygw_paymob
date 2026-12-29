@@ -176,12 +176,12 @@ final class payment_test extends advanced_testcase {
     }
 
     public function test_get_intention_url_fails_if_amount_below_minimum(): void {
+        global $DB;
+        $where = ['accountid' => $this->accountid, 'gateway' => 'paymob'];
+        $stored = json_decode($DB->get_field('payment_gateways', 'config', $where), true);
+        $stored['minimum_allowed'] = 100.0;
+        $DB->set_field('payment_gateways', 'config', json_encode($stored), $where);
         $payment = $this->createPaymentInstance();
-        $config = $payment->get_config();
-        $reflection = new \ReflectionClass($config);
-        $prop = $reflection->getProperty('minimumallowed');
-        $prop->setAccessible(true);
-        $prop->setValue($config, 100.0);
 
         $result = $payment->get_intention_url();
         $this->assertFalse($result['success']);

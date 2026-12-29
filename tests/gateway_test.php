@@ -52,6 +52,7 @@ final class gateway_test extends advanced_testcase {
             'apikey' => 'egy_pk_test_1234',
             'hmac_hidden' => 'hmacsecret',
             'integration_ids' => json_encode([333, 444]),
+            'integration_ids_hidden' => '333 : Card (Card : EGP ),444 : Wallet (Wallet : EGP )',
             'public_key' => '',
             'private_key' => '',
         ];
@@ -84,7 +85,7 @@ final class gateway_test extends advanced_testcase {
         $method = new \ReflectionMethod(gateway::class, 'get_available_currencies');
         $method->setAccessible(true);
 
-        $config = (object)['integration_ids_hidden' => '100:Card (Card:EGP),200:Wallet (Wallet:USD)'];
+        $config = (object)['integration_ids_hidden' => '100 : Card (Card : EGP ),200 : Wallet (Wallet : USD )'];
 
         $currencies = $method->invoke(null, $config);
 

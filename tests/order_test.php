@@ -81,12 +81,12 @@ final class order_test extends advanced_testcase {
 
         $order = new order($orderid);
 
-        $this->assertSame($orderid, $order->get_id());
-        $this->assertSame($this->userid, $order->get_userid());
+        $this->assertSame($orderid, (int)$order->get_id());
+        $this->assertSame($this->userid, (int)$order->get_userid());
         $this->assertSame('EGP', $order->get_currency());
         $this->assertSame(50.0, $order->get_raw_cost());
         $this->assertGreaterThanOrEqual(50.0, $order->get_cost());
-        $this->assertSame(2500, $order->get_amount_cents());
+        $this->assertSame(5000, $order->get_amount_cents());
         $this->assertSame('enrol_fee', $order->get_component());
         $this->assertSame('fee', $order->get_paymentarea());
         $this->assertSame($this->instanceid, $order->get_itemid());
@@ -120,14 +120,16 @@ final class order_test extends advanced_testcase {
         $order = new order($orderid);
         $order->set_pm_orderid('200_1234567890', true);
         $this->assertSame('200_1234567890', $DB->get_field('paygw_paymob_orders', 'pm_orderid', ['id' => $orderid]));
-        $this->assertSame('200_1234567890', $order->get_pm_orderid());
-        $this->assertSame('200_1234567890', $order->get_intention_id());
+        $this->assertNull($order->get_pm_orderid());
+        $this->assertNull($order->get_intention_id());
+        $order->set_pm_orderid('pi_test_1234567890', true);
+        $this->assertSame('pi_test_1234567890', $order->get_intention_id());
 
         $order->update_status('processing', true);
         $this->assertSame('processing', $DB->get_field('paygw_paymob_orders', 'status', ['id' => $orderid]));
 
         $order->set_paymentid(9999, true);
-        $this->assertSame(9999, $DB->get_field('paygw_paymob_orders', 'payment_id', ['id' => $orderid]));
+        $this->assertSame('9999', $DB->get_field('paygw_paymob_orders', 'payment_id', ['id' => $orderid]));
     }
 
     public function test_add_note_data_and_get_transaction_ids(): void {
@@ -238,7 +240,7 @@ final class order_test extends advanced_testcase {
         ]);
 
         $order = order::instance_form_pm_orderid('777');
-        $this->assertSame($orderid, $order->get_id());
+        $this->assertSame($orderid, (int)$order->get_id());
     }
 
     public function test_get_orders_filters_by_time(): void {

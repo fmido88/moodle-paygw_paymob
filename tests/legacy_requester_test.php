@@ -51,14 +51,8 @@ final class legacy_requester_test extends advanced_testcase {
     }
 
     public function test_legacy_request_payment_key_success(): void {
-        global $USER;
-        $USER = new \stdClass();
-        $USER->id = 999;
-        $USER->email = 'test@example.com';
-        $USER->firstname = 'Test';
-        $USER->lastname = 'User';
-        $USER->country = 'EG';
-        $USER->profile = [];
+        $this->resetAfterTest();
+        $this->setUser($this->getDataGenerator()->create_user(['country' => 'EG']));
 
         \curl::mock_response(json_encode(['token' => 'payment_token_xyz']));
         \curl::mock_response(json_encode(['token' => 'token_abc']));

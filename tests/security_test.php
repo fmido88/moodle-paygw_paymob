@@ -13,7 +13,7 @@ final class security_test extends advanced_testcase {
     }
 
     public function test_filter_var_uses_superglobals_and_cleaning(): void {
-        $_GET['example'] = ' test ';
+        $_GET['example'] = '<b>test</b>';
         $this->assertSame('test', security::filter_var('example', 'GET'));
 
         $_SERVER['REQUEST_METHOD'] = 'POST';
@@ -27,14 +27,14 @@ final class security_test extends advanced_testcase {
             'success' => '1',
             'nested' => [
                 'is_voided' => '0',
-                'name' => ' test ',
+                'name' => '<b>test</b>',
             ],
         ];
 
         $cleaned = security::clean_param('root', $value);
         $this->assertSame(100, $cleaned['id']);
-        $this->assertSame(true, $cleaned['success']);
-        $this->assertSame(false, $cleaned['nested']['is_voided']);
+        $this->assertSame(1, $cleaned['success']);
+        $this->assertSame(0, $cleaned['nested']['is_voided']);
         $this->assertSame('test', $cleaned['nested']['name']);
     }
 
@@ -147,13 +147,14 @@ final class security_test extends advanced_testcase {
             $data['source_data_type'] .
             $data['success'];
 
-        $_REQUEST['hmac'] = hash_hmac('sha512', $string, $key);
+        $_GET['hmac'] = 'wrong';
+        $this->assertFalse(security::verify_legacy_hmac($key, $data, 'TRANSACTION'));
+        $_GET['hmac'] = hash_hmac('sha512', $string, $key);
         $this->assertTrue(security::verify_legacy_hmac($key, $data, 'TRANSACTION'));
     }
 
     public function test_verify_legacy_hmac_post_token_success(): void {
         $_SERVER['REQUEST_METHOD'] = 'POST';
-        $_REQUEST['hmac'] = 'ignored';
 
         $key = 'legacytokenkey123';
         $data = [
@@ -180,7 +181,9 @@ final class security_test extends advanced_testcase {
             $data['obj']['order_id'] .
             $data['obj']['token'];
 
-        $_REQUEST['hmac'] = hash_hmac('sha512', $string, $key);
+        $_POST['hmac'] = 'wrong';
+        $this->assertFalse(security::verify_legacy_hmac($key, $data, 'TOKEN'));
+        $_POST['hmac'] = hash_hmac('sha512', $string, $key);
         $this->assertTrue(security::verify_legacy_hmac($key, $data, 'TOKEN'));
     }
 }

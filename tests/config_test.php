@@ -11,7 +11,7 @@ final class config_test extends advanced_testcase {
         parent::setUp();
         $this->resetAfterTest(true);
 
-        // Plugin is automatically available for testing in Moodle.
+        \core\plugininfo\paygw::enable_plugin('paymob', true);
 
         global $DB;
 

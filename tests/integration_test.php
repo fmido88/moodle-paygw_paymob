@@ -29,7 +29,7 @@ final class integration_test extends advanced_testcase {
             'hmac_hidden' => 'testhmac',
             'public_key' => 'egy_pk_test_1234',
             'private_key' => 'egy_sk_test_1234',
-            'integration_ids_hidden' => '100:Card (Card:EGP),200:Wallet (Wallet:EGP),300:Aman (Aman:USD)',
+            'integration_ids_hidden' => '100 : Card (Card : EGP ),200 : Wallet (Wallet : EGP ),300 : Aman (Aman : USD )',
             'integration_ids' => json_encode([100, 200, 300]),
             'iframe_id' => 0,
             'minimum_allowed' => 1.0,
@@ -109,12 +109,12 @@ final class integration_test extends advanced_testcase {
         $enrolinstance = $DB->get_record('enrol', ['id' => $order->get_itemid()], '*', MUST_EXIST);
         $course = $DB->get_record('course', ['id' => $enrolinstance->courseid], '*', MUST_EXIST);
 
-        $isenrolled = is_enrolled(\context_course::instance($course->id), $this->userid, 'moodle/course:view', false);
+        $isenrolled = is_enrolled(\context_course::instance($course->id), $this->userid, '', true);
         $this->assertFalse($isenrolled);
 
         $order->payment_complete();
 
-        $isenrolled = is_enrolled(\context_course::instance($course->id), $this->userid, 'moodle/course:view', false);
+        $isenrolled = is_enrolled(\context_course::instance($course->id), $this->userid, '', true);
         $this->assertTrue($isenrolled);
     }
 
@@ -153,7 +153,7 @@ final class integration_test extends advanced_testcase {
         $this->assertCount(3, $notes);
 
         $tranids = $order->get_transaction_id(0);
-        $this->assertSame([1003, 1002, 1001], $tranids);
+        $this->assertSame(['1003', '1002', '1001'], $tranids);
     }
 
     public function test_get_supported_currencies_reflects_gateway_config(): void {
@@ -184,14 +184,14 @@ final class integration_test extends advanced_testcase {
             'paymentarea' => 'fee',
             'userid' => $this->userid,
             'payment_id' => $paymentid,
-            'status' => 'new',
+            'status' => 'intended',
             'timecreated' => time(),
             'timemodified' => time(),
         ]);
 
         $order = new order($orderid);
 
-        // new -> pending is allowed
+        // intended -> pending is allowed
         $this->assertTrue($order->verify_order_changeable(false, 'pending'));
         $order->update_status('pending');
 

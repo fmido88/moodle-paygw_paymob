@@ -167,10 +167,12 @@ final class notifications_test extends advanced_testcase {
     }
 
     public function test_notify_skips_guest_user(): void {
+        global $DB;
         $orderid = $this->createOrder();
+        $guestaccount = \core_user::get_user_by_username('guest');
+        $DB->set_field('paygw_paymob_orders', 'userid', $guestaccount->id, ['id' => $orderid]);
         $order = new order($orderid);
 
-        $guestaccount = \core_user::get_user_by_username('guest');
         $this->assertFalse(notifications::notify($order, 'success'));
     }
 

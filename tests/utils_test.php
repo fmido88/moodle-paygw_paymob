@@ -16,10 +16,8 @@ final class utils_test extends advanced_testcase {
     }
 
     public function test_get_integration_ids_from_array_return_data(): void {
-        $result = utils::get_integration_ids_from_array([
-            '100:Card (Card:EGP)',
-            '200:Wallet (Wallet:USD)',
-        ], true);
+        $result = utils::get_integration_ids_from_string(
+            '100 : Card (Card : EGP ),200 : Wallet (Wallet : USD )', true);
 
         $this->assertArrayHasKey(100, $result);
         $this->assertSame('card', strtolower($result[100]->type));
@@ -29,14 +27,26 @@ final class utils_test extends advanced_testcase {
     }
 
     public function test_get_payment_methods_filters_by_currency_and_enabled_ids(): void {
-        $config = (object)[
-            'integrationidshidden' => [
-                '100:Card (Card:EGP)',
-                '200:Wallet (Wallet:EGP)',
-                '300:Aman (Aman:USD)',
-            ],
-            'integrationids' => [100, 200, 300],
-        ];
+        global $DB;
+        $this->resetAfterTest();
+        \core\plugininfo\paygw::enable_plugin('paymob', true);
+        $account = $this->getDataGenerator()->get_plugin_generator('core_payment')
+            ->create_payment_account(['gateways' => 'paymob']);
+        $DB->set_field('payment_gateways', 'config', json_encode([
+            'integration_ids_hidden' => '100 : Card (Card : EGP ),200 : Wallet (Wallet : EGP ),300 : Aman (Aman : USD )',
+            'integration_ids' => json_encode([100, 200, 300]),
+        ]), ['accountid' => $account->get('id'), 'gateway' => 'paymob']);
+        $course = $this->getDataGenerator()->create_course();
+        $itemid = enrol_get_plugin('fee')->add_instance($course, [
+            'customint1' => $account->get('id'), 'cost' => 10, 'currency' => 'EGP',
+        ]);
+        // Newer releases have a config class, the live release passes the stored settings.
+        if (class_exists(config::class)) {
+            $config = new config('enrol_fee', 'fee', $itemid);
+        } else {
+            $config = (object)\core_payment\helper::get_gateway_configuration('enrol_fee', 'fee', $itemid, 'paymob');
+            $config->integration_ids = json_decode($config->integration_ids);
+        }
 
         $methods = utils::get_payment_methods($config, 'EGP');
 

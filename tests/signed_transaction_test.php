@@ -35,6 +35,7 @@ final class signed_transaction_test extends \advanced_testcase {
         require_once($CFG->libdir . '/enrollib.php');
 
         $this->resetAfterTest();
+        \core\plugininfo\paygw::enable_plugin('paymob', true);
         $this->redirectMessages();
         $this->setUser($this->getDataGenerator()->create_user());
 

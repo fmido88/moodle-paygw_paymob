@@ -237,6 +237,8 @@ final class callback_test extends advanced_testcase {
         $_SERVER['REQUEST_METHOD'] = 'POST';
         $_REQUEST['hmac'] = hash_hmac('sha512', '30.00' . $intentionid, 'hmackey123456789012345678901234');
 
+        $data['hmac'] = $_REQUEST['hmac'];
+
         $this->assertTrue(security::verify_hmac(
             'hmackey123456789012345678901234',
             $data,
