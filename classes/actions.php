@@ -73,7 +73,7 @@ class actions extends requester {
         ];
         $response = $this->request('refund', $data, 'post');
         self::log($response);
-        $status = utils::get_order_status($response);
+        $status = utils::get_order_status((array)$response);
         if ($status == 'refund' || $status == 'refunded') {
             return true;
         }
@@ -101,7 +101,7 @@ class actions extends requester {
         ];
         $response = $this->request('void', $data, 'post');
         self::log($response);
-        $status = utils::get_order_status($response);
+        $status = utils::get_order_status((array)$response);
         if ($status == 'void' || $status == 'voided') {
             return true;
         }

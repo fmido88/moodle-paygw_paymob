@@ -107,6 +107,9 @@ class security {
      * @param string $hmac the hashed hmac returned from the request
      */
     public static function verify_hmac($key, $data, $intention = null, $hmac = null) {
+        if (empty($key)) {
+            return false;
+        }
         if (isset($hmac)) {
             return self::verify_accept_hmac($key, $data, $hmac);
         } else {
@@ -164,7 +167,7 @@ class security {
 
         $hmac = $data['hmac'];
 
-        return $hmac === $hash;
+        return hash_equals($hash, (string)$hmac);
     }
 
     /**
@@ -213,7 +216,7 @@ class security {
                 $data['source_data_type'] .
                 $data['success'];
         $hash = hash_hmac('sha512', $str, $key);
-        return $hash === $hmac;
+        return hash_equals($hash, (string)$hmac);
     }
 
     /**

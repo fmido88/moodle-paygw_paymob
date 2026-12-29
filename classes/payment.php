@@ -75,14 +75,8 @@ class payment extends requester {
         $config = $this->order->get_gateway_config();
 
         $this->config = $config;
-        $cents = 100;
-        $round = 2;
-        if ('omn' == $this->country ) {
-            $cents = 1000;
-            $round = 3;
-        }
-
-        $this->amountcents = round($this->order->get_cost(), $round) * $cents;
+        // The same calculation that checks the paid amount when the payment is confirmed.
+        $this->amountcents = $this->order->get_amount_cents();
 
         $this->set_billing_data();
 

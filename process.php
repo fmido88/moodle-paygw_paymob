@@ -39,7 +39,12 @@ $itemname       = $description;
 $walletnumber   = optional_param('phone-number', 0, PARAM_INT);
 $savedcardtoken = optional_param('card_token', false, PARAM_RAW);
 
+require_sesskey();
+
 $order = new paygw_paymob\order($orderid);
+if ($order->get_userid() != $USER->id) {
+    throw new moodle_exception('nopermissions', 'error', '', 'pay for this order');
+}
 $returnbackurl = new moodle_url('/payment/gateway/paymob/method.php',
                                         [
                                             'component'   => $order->get_component(),
@@ -49,8 +54,8 @@ $returnbackurl = new moodle_url('/payment/gateway/paymob/method.php',
                                         ]);
 
 // Check first if the user try to delete old card, and send back the required params.
-if (!empty($delete) && confirm_sesskey()) {
-    $DB->delete_records('paygw_paymob_cards_token', ['id' => $delete]);
+if (!empty($delete)) {
+    $DB->delete_records('paygw_paymob_cards_token', ['id' => $delete, 'userid' => $USER->id]);
 
     $msg = get_string('card_deleted', 'paygw_paymob');
     redirect($returnbackurl, $msg);
@@ -63,6 +68,14 @@ $params = [
     'card-token'   => $savedcardtoken,
     'sesskey'      => $sesskey,
 ];
+// A paid order cannot be paid again.
+if ($order->is_paid()) {
+    redirect($order->get_redirect_url());
+}
+// Only the buyer's own saved card can be used.
+if ($savedcardtoken && !$DB->record_exists('paygw_paymob_cards_token', ['userid' => $USER->id, 'token' => $savedcardtoken])) {
+    $savedcardtoken = false;
+}
 // Get all configuration preference.
 $config = $order->get_gateway_config();
 $successurl = $order->get_redirect_url();
@@ -97,7 +110,7 @@ if ($method == 'wallet' && array_key_exists('wallet', $methods)) {
 
     // Updating the record so we can reuse it in the callback process.
     $order->set_pm_orderid($wallet->orderid, false);
-    $order->update_status('pending');
+    $order->update_status_if_unpaid('pending');
     // Redirect the user to the payment page.
     if (!empty($walleturl)) {
         redirect($walleturl);
@@ -124,7 +137,7 @@ if ($method == 'wallet' && array_key_exists('wallet', $methods)) {
 
     // Updating the record so we can reuse it in the callback process.
     $order->set_pm_orderid($kiosk->orderid, false);
-    $order->update_status('pending');
+    $order->update_status_if_unpaid('pending');
     // Set the context of the page.
     $PAGE->set_context(context_system::instance());
 
@@ -167,7 +180,7 @@ if ($method == 'wallet' && array_key_exists('wallet', $methods)) {
 
     // Updating the record so we can reuse it in the callback process.
     $order->set_pm_orderid($request->orderid, false);
-    $order->update_status('pending');
+    $order->update_status_if_unpaid('pending');
     // Set the context of the page.
     $PAGE->set_context(context_system::instance());
 

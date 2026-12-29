@@ -126,7 +126,7 @@ class order {
         } catch (\dml_missing_record_exception $e) {
             if (!empty($this->paymentid)) {
                 $paymentrecord = $DB->get_record('payments', ['id' => $this->paymentid], '*', MUST_EXIST);
-                $this->rawcost = $paymentrecord->cost;
+                $this->rawcost = $paymentrecord->amount;
                 $this->currency = $paymentrecord->currency;
             } else {
                 throw $e;
@@ -449,6 +449,80 @@ class order {
                 $this->update_status($status);
             }
         });
+    }
+
+    /**
+     * Apply a transaction from a webhook whose hmac was verified.
+     * The hmac does not sign merchant_order_id, so nothing proves that the transaction belongs to this order:
+     * a transaction of another order is refused, and so is a payment smaller than the price of this order.
+     * @param array $obj the cleaned transaction data
+     * @param string $status the status of the transaction
+     * @return ?string why the transaction was refused, or null if it was applied
+     */
+    public function apply_signed_transaction(array $obj, string $status): ?string {
+        $pmorderid = (string)($obj['order']['id'] ?? $obj['order_id'] ?? '');
+        $transid = (string)($obj['id'] ?? '');
+        if ($pmorderid === '' || $transid === '') {
+            return 'missing transaction data';
+        }
+
+        // Two requests must not use the same payment for two orders at once.
+        $lock = lock_config::get_lock_factory('paygw_paymob')->get_lock('payment_' . $pmorderid, 30);
+        if (!$lock) {
+            throw new \moodle_exception('locktimeout');
+        }
+
+        try {
+            if ($this->is_used_elsewhere($transid, $pmorderid, $status === 'success')) {
+                return 'this transaction belongs to another order';
+            }
+
+            if ($status === 'success') {
+                $paid = (int)($obj['amount_cents'] ?? 0);
+                $currency = (string)($obj['currency'] ?? '');
+                if ($paid < $this->get_amount_cents() || strcasecmp($currency, $this->currency) !== 0) {
+                    // Keep it in the orders report: the price may have changed after the buyer started to pay.
+                    $obj['data_message'] = "Not delivered: paid $paid cents $currency, expected "
+                        . $this->get_amount_cents() . " cents {$this->currency}";
+                    $this->add_note_from_transaction($obj);
+                    return 'the amount or currency does not match the order';
+                }
+                $this->payment_complete();
+            } else {
+                $this->update_status_if_unpaid($status);
+                notifications::notify($this, $status);
+            }
+
+            $this->add_note_from_transaction($obj);
+        } finally {
+            $lock->release();
+        }
+
+        return null;
+    }
+
+    /**
+     * Is this transaction, or its paymob order, already recorded on another order?
+     * @param string $transid
+     * @param string $pmorderid
+     * @param bool $paidonly only look at paid orders
+     * @return bool
+     */
+    private function is_used_elsewhere(string $transid, string $pmorderid, bool $paidonly): bool {
+        global $DB;
+
+        $paid = $paidonly ? ' AND o.payment_id IS NOT NULL' : '';
+        $sql = "SELECT n.id
+                  FROM {paygw_paymob_order_notes} n
+                  JOIN {paygw_paymob_orders} o ON o.id = n.orderid
+                 WHERE n.orderid <> :orderid AND (n.transid = :transid OR n.paymobid = :pmorderid) $paid";
+        $params = ['orderid' => $this->id, 'transid' => $transid, 'pmorderid' => $pmorderid];
+        if ($DB->record_exists_sql($sql, $params)) {
+            return true;
+        }
+
+        $sql = "SELECT o.id FROM {paygw_paymob_orders} o WHERE o.id <> :orderid AND o.pm_orderid = :pmorderid $paid";
+        return $DB->record_exists_sql($sql, ['orderid' => $this->id, 'pmorderid' => $pmorderid]);
     }
 
     /**

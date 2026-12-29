@@ -114,9 +114,9 @@ class utils {
      * @param array $integrationids
      * @return string
      */
-    public static function integration_ids_to_string(array $integrationids): string {
+    public static function integration_ids_to_string(?array $integrationids): string {
         $all = [];
-        foreach ($integrationids as $entry) {
+        foreach ($integrationids ?? [] as $entry) {
             $all[] = implode(':', $entry);
         }
 
@@ -141,7 +141,7 @@ class utils {
      * @param bool $value
      * @return string
      */
-    public static function bool_to_string(bool $value): string {
+    public static function bool_to_string($value): string {
         $value = clean_param($value, PARAM_BOOL);
         return $value ? 'true' : 'false';
     }

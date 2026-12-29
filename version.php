@@ -25,7 +25,7 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'paygw_paymob';
-$plugin->release   = '3.5.5';
-$plugin->version   = 2025091500;
+$plugin->release   = '3.5.6';
+$plugin->version   = 2026122900;
 $plugin->requires  = 2022112800;
 $plugin->maturity  = MATURITY_STABLE;

@@ -1,0 +1,133 @@
+<?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
+namespace paygw_paymob;
+
+/**
+ * A confirmed transaction delivers only the order that it paid for.
+ *
+ * @package    paygw_paymob
+ * @category   test
+ * @copyright  2026 Mohammad Farouk <phun.for.physics@gmail.com>
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @covers     \paygw_paymob\order
+ */
+final class signed_transaction_test extends \advanced_testcase {
+    /** @var int the enrolment instance that costs 100 EGP */
+    private int $itemid;
+
+    protected function setUp(): void {
+        global $CFG, $DB;
+        parent::setUp();
+        require_once($CFG->libdir . '/enrollib.php');
+
+        $this->resetAfterTest();
+        $this->redirectMessages();
+        $this->setUser($this->getDataGenerator()->create_user());
+
+        $account = $this->getDataGenerator()->get_plugin_generator('core_payment')
+            ->create_payment_account(['gateways' => 'paymob']);
+        // The test gateway has no keys; the price check reads the country from them.
+        $DB->set_field('payment_gateways', 'config', json_encode([
+            'legacy' => 0,
+            'public_key' => 'egy_pk_test_1234',
+            'integration_ids_hidden' => '100:Card (Card:EGP)',
+            'integration_ids' => json_encode([100]),
+        ]), ['accountid' => $account->get('id'), 'gateway' => 'paymob']);
+
+        $course = $this->getDataGenerator()->create_course();
+        $this->itemid = enrol_get_plugin('fee')->add_instance($course, [
+            'customint1' => $account->get('id'),
+            'cost'       => 100,
+            'currency'   => 'EGP',
+            'roleid'     => $DB->get_field('role', 'id', ['shortname' => 'student']),
+        ]);
+    }
+
+    /**
+     * Create an unpaid order of the current user.
+     * @return order
+     */
+    private function create_order(): order {
+        global $DB, $USER;
+
+        return new order($DB->insert_record('paygw_paymob_orders', (object)[
+            'itemid'       => $this->itemid,
+            'component'    => 'enrol_fee',
+            'paymentarea'  => 'fee',
+            'userid'       => $USER->id,
+            'status'       => 'intended',
+            'timecreated'  => time(),
+            'timemodified' => time(),
+        ]));
+    }
+
+    /**
+     * Data of a successful transaction.
+     * @param array $change values to change
+     * @return array
+     */
+    private function transaction(array $change = []): array {
+        return $change + [
+            'id' => 555,
+            'order' => ['id' => 300],
+            'amount_cents' => 10000,
+            'currency' => 'EGP',
+            'integration_id' => 100,
+            'source_data' => ['type' => 'card', 'sub_type' => 'visa'],
+        ];
+    }
+
+    public function test_full_payment_is_delivered(): void {
+        $order = $this->create_order();
+        $this->assertNull($order->apply_signed_transaction($this->transaction(), 'success'));
+        $this->assertSame('success', $order->get_status());
+    }
+
+    public function test_underpayment_is_not_delivered(): void {
+        global $DB;
+        $order = $this->create_order();
+        $this->assertNotNull($order->apply_signed_transaction($this->transaction(['amount_cents' => 100]), 'success'));
+        $this->assertNotNull($order->apply_signed_transaction($this->transaction(['currency' => 'USD']), 'success'));
+        $this->assertSame(0, $DB->count_records('payments', ['gateway' => 'paymob']));
+    }
+
+    public function test_one_payment_cannot_pay_two_orders(): void {
+        global $DB;
+        $paid = $this->create_order();
+        $other = $this->create_order();
+        $this->assertNull($paid->apply_signed_transaction($this->transaction(), 'success'));
+
+        foreach (['success', 'refunded', 'failed'] as $status) {
+            $this->assertNotNull($other->apply_signed_transaction($this->transaction(), $status));
+        }
+        // Another transaction id of the same paymob order is refused too.
+        $this->assertNotNull($other->apply_signed_transaction($this->transaction(['id' => 556]), 'success'));
+        $this->assertSame('intended', $other->get_status());
+        $this->assertSame(1, $DB->count_records('payments', ['gateway' => 'paymob']));
+    }
+
+    public function test_refund_of_the_same_order(): void {
+        $order = $this->create_order();
+        $order->apply_signed_transaction($this->transaction(), 'success');
+        $this->assertNull($order->apply_signed_transaction($this->transaction(['id' => 600]), 'refunded'));
+        $this->assertSame('refunded', $order->get_status());
+    }
+
+    public function test_hmac_with_empty_key_is_refused(): void {
+        $this->assertFalse(security::verify_hmac('', ['obj' => []], null, hash_hmac('sha512', '', '')));
+    }
+}

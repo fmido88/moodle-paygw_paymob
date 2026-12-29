@@ -163,7 +163,7 @@ class transaction extends external_api {
         $params = self::validate_parameters(self::void_transaction_parameters(), ['id' => $id]);
 
         require_login(null, false);
-        require_capability('paygw/paymob:ordersview', \context_system::instance());
+        require_capability('paygw/paymob:void_refund', \context_system::instance());
 
         $action = new actions($params['id']);
 
@@ -203,12 +203,12 @@ class transaction extends external_api {
         $params = self::validate_parameters(self::refund_transaction_parameters(), $params);
 
         require_login(null, false);
-        require_capability('paygw/paymob:ordersview', \context_system::instance());
+        require_capability('paygw/paymob:void_refund', \context_system::instance());
 
         $action = new actions($params['id']);
 
         $data = [
-            'status' => $action->refund($amount) ? 'success' : 'failed',
+            'status' => $action->refund((int)round($amount)) ? 'success' : 'failed',
         ];
 
         return $data;
