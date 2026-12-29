@@ -92,14 +92,11 @@ class callback {
 
             $order->verify_order_changeable(true, $status);
 
-            if ($status === 'success') {
-                $order->payment_complete();
-            } else {
-                $order->update_status($status);
-                notifications::notify($order, $status);
+            $refused = $order->apply_signed_transaction($jsondata['obj'], $status);
+            if ($refused !== null) {
+                debugging("Paymob transaction refused for order $orderid: $refused");
+                die("Order not updated: $orderid");
             }
-
-            $order->add_note_from_transaction($obj);
 
             requester::log('order status: '. $status);
 
@@ -166,7 +163,7 @@ class callback {
             if ($status === 'success') {
                 $order->payment_complete();
             } else {
-                $order->update_status($status);
+                $order->update_status_if_unpaid($status);
             }
             $order->add_note_from_transaction($trans);
 
@@ -180,6 +177,8 @@ class callback {
      * Redirection action.
      */
     protected function call_return_action() {
+        global $USER;
+
         $orderid = utils::extract_order_id(security::filter_var('merchant_order_id'));
         $paymoborder = security::filter_var('order');
         if (!empty($orderid)) {
@@ -193,6 +192,11 @@ class callback {
         if (!security::verify_hmac($config->hmac_hidden, $_GET)) {
             redirect(new \moodle_url('/'), get_string('verification_failed', 'paygw_paymob'), null, 'error');
             exit();
+        }
+
+        // Only the buyer returns here: merchant_order_id is not signed, so never touch another user's order.
+        if ($order->get_userid() != $USER->id) {
+            redirect(new \moodle_url('/'), get_string('verification_failed', 'paygw_paymob'), null, 'error');
         }
 
         $integrationid = security::filter_var('integration_id');
@@ -213,27 +217,27 @@ class callback {
             }
 
             if ($order->get_status() !== 'success') {
-                $order->update_status('processing');
+                $order->update_status_if_unpaid('processing');
             }
 
             $msg = get_string('paymentresponse', 'paygw_paymob', $order->get_status());
-            $type = \core\notification::SUCCESS;
+            $notifytype = \core\notification::SUCCESS;
 
         } else if ($status !== 'failed') {
 
-            $order->update_status($status);
+            $order->update_status_if_unpaid($status);
             $msg = get_string('paymentcancelled', 'paygw_paymob', $gatewaymsg);
-            $type = \core\notification::INFO;
+            $notifytype = \core\notification::INFO;
 
         } else {
 
-            $order->update_status('failed');
+            $order->update_status_if_unpaid('failed');
             $msg = get_string('paymentcancelled', 'paygw_paymob', $gatewaymsg);
-            $type = \core\notification::ERROR;
+            $notifytype = \core\notification::ERROR;
         }
 
         $order->add_order_note_data($integrationid, $type, $subtype, $id, $paymoborder, $gatewaymsg);
-        redirect($url, $msg, null, $type);
+        redirect($url, $msg, null, $notifytype);
         exit();
     }
 }

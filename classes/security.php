@@ -100,6 +100,23 @@ class security {
 
 
     /**
+     * The hmac is calculated on the values joined without separators, so digits can be moved from one value
+     * to the next one without changing it. Accept only values that leave no doubt about where each one ends.
+     * @param array $raw the transaction data as received
+     * @param string[] $integrationids the integration ids of the gateway account
+     * @return bool
+     */
+    public static function is_unambiguous(array $raw, array $integrationids): bool {
+        $value = function (string $key) use ($raw): string {
+            return isset($raw[$key]) && is_scalar($raw[$key]) ? (string)$raw[$key] : '';
+        };
+        return preg_match('/^[0-9]+$/D', $value('amount_cents'))
+            && preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2}(?![0-9])/', $value('created_at'))
+            && preg_match('/^[0-9]+$/D', $value('id'))
+            && in_array($value('integration_id'), $integrationids, true);
+    }
+
+    /**
      * Verify the hmac hash.
      * @param string $key
      * @param array $data
@@ -107,6 +124,9 @@ class security {
      * @param string $hmac the hashed hmac returned from the request
      */
     public static function verify_hmac($key, $data, $intention = null, $hmac = null) {
+        if (empty($key)) {
+            return false;
+        }
         if (isset($hmac)) {
             return self::verify_accept_hmac($key, $data, $hmac);
         } else {
@@ -164,7 +184,7 @@ class security {
 
         $hmac = $data['hmac'];
 
-        return $hmac === $hash;
+        return hash_equals($hash, (string)$hmac);
     }
 
     /**
@@ -213,7 +233,7 @@ class security {
                 $data['source_data_type'] .
                 $data['success'];
         $hash = hash_hmac('sha512', $str, $key);
-        return $hash === $hmac;
+        return hash_equals($hash, (string)$hmac);
     }
 
     /**

@@ -16,6 +16,7 @@
 
 namespace paygw_paymob;
 
+use core\lock\lock_config;
 use core_payment\local\entities\payable;
 use core_payment\helper;
 
@@ -125,7 +126,7 @@ class order {
         } catch (\dml_missing_record_exception $e) {
             if (!empty($this->paymentid)) {
                 $paymentrecord = $DB->get_record('payments', ['id' => $this->paymentid], '*', MUST_EXIST);
-                $this->rawcost = $paymentrecord->cost;
+                $this->rawcost = $paymentrecord->amount;
                 $this->currency = $paymentrecord->currency;
             } else {
                 throw $e;
@@ -411,10 +412,190 @@ class order {
     }
 
     /**
+     * Run a callback while no other request can change this order.
+     * The status and the payment id are loaded again first: another request may have changed them.
+     * @param callable $callback
+     */
+    private function run_locked(callable $callback) {
+        global $DB;
+
+        $lock = lock_config::get_lock_factory('paygw_paymob')->get_lock('order_' . $this->id, 30);
+        if (!$lock) {
+            throw new \moodle_exception('locktimeout');
+        }
+
+        try {
+            $record = $DB->get_record(self::TABLENAME, ['id' => $this->id], 'id, status, payment_id', MUST_EXIST);
+            $this->status = $record->status;
+            $this->paymentid = $record->payment_id;
+            $callback();
+        } finally {
+            $lock->release();
+        }
+    }
+
+    /**
+     * Is the order paid and delivered? It stays so after a refund: it must not be delivered again.
+     * @return bool
+     */
+    public function is_paid() {
+        $statuses = ['success', 'void', 'voided', 'refund', 'refunded'];
+        return in_array($this->status, $statuses) && !empty($this->paymentid);
+    }
+
+    /**
+     * Update the status, but never change a paid order back to an unpaid one: the return page and the webhook come at
+     * nearly the same time, and an order that looks unpaid again would be delivered twice.
+     * @param string $status
+     */
+    public function update_status_if_unpaid($status) {
+        $this->run_locked(function () use ($status) {
+            if (!$this->is_paid() || in_array($status, ['void', 'voided', 'refund', 'refunded'])) {
+                $this->update_status($status);
+            }
+        });
+    }
+
+    /**
+     * Apply a transaction from a webhook whose hmac was verified.
+     * The hmac does not sign merchant_order_id, so nothing proves that the transaction belongs to this order:
+     * a transaction of another order is refused, and so is a payment smaller than the price of this order.
+     * The signed values are joined without separators, so their form is checked too.
+     * @param array $raw the transaction data as received, before any cleaning
+     * @param string $status the status of the transaction
+     * @return ?string why the transaction was refused, or null if it was applied
+     */
+    public function apply_signed_transaction(array $raw, string $status): ?string {
+        if (!security::is_unambiguous($raw, $this->get_integration_ids_configured())) {
+            $this->alert_admins($raw, 'unexpected form of the signed values');
+            return 'unexpected form of the signed values';
+        }
+        $obj = security::clean_param('', $raw);
+
+        $pmorderid = (string)($obj['order']['id'] ?? $obj['order_id'] ?? '');
+        $transid = (string)($obj['id'] ?? '');
+        if ($pmorderid === '' || $transid === '') {
+            return 'missing transaction data';
+        }
+
+        // Two requests must not use the same payment for two orders at once.
+        $lock = lock_config::get_lock_factory('paygw_paymob')->get_lock('transaction_' . $transid, 30);
+        if (!$lock) {
+            throw new \moodle_exception('locktimeout');
+        }
+
+        try {
+            if ($this->is_used_elsewhere($transid, $pmorderid, $status === 'success')) {
+                return 'this transaction belongs to another order';
+            }
+
+            if ($status === 'success') {
+                $paid = (int)($obj['amount_cents'] ?? 0);
+                $currency = (string)($obj['currency'] ?? '');
+                if ($paid < $this->get_amount_cents() || strcasecmp($currency, $this->currency) !== 0) {
+                    // Keep it in the orders report: the price may have changed after the buyer started to pay.
+                    $obj['data_message'] = "Not delivered: paid $paid cents $currency, expected "
+                        . $this->get_amount_cents() . " cents {$this->currency}";
+                    $this->add_note_from_transaction($obj);
+                    $this->alert_admins($raw, $obj['data_message']);
+                    return 'the amount or currency does not match the order';
+                }
+                $this->payment_complete();
+            } else {
+                $this->update_status_if_unpaid($status);
+                notifications::notify($this, $status);
+            }
+
+            $this->add_note_from_transaction($obj);
+        } finally {
+            $lock->release();
+        }
+
+        return null;
+    }
+
+    /**
+     * All integration ids that the gateway account knows.
+     * @return string[]
+     */
+    private function get_integration_ids_configured(): array {
+        $ids = [];
+        foreach (explode(',', $this->get_gateway_config()->integration_ids_hidden ?? '') as $entry) {
+            $ids[] = trim(explode(':', $entry)[0]);
+        }
+        return $ids;
+    }
+
+    /**
+     * Tell the admins that a confirmation was refused: the buyer may have paid and received nothing.
+     * @param array $raw the transaction data as received
+     * @param string $reason
+     */
+    private function alert_admins(array $raw, string $reason): void {
+        $a = (object)[
+            'orderid' => $this->id,
+            'transid' => clean_param((string)($raw['id'] ?? ''), PARAM_ALPHANUMEXT),
+            'reason'  => clean_param($reason, PARAM_TEXT),
+        ];
+        foreach (get_admins() as $admin) {
+            $message = new \core\message\message();
+            $message->component         = 'moodle';
+            $message->name              = 'errors';
+            $message->userfrom          = \core_user::get_noreply_user();
+            $message->userto            = $admin;
+            $message->subject           = get_string('refused_subject', 'paygw_paymob', $a);
+            $message->fullmessage       = get_string('refused_message', 'paygw_paymob', $a);
+            $message->fullmessageformat = FORMAT_PLAIN;
+            $message->fullmessagehtml   = '';
+            $message->smallmessage      = $message->subject;
+            $message->notification      = 1;
+            message_send($message);
+        }
+    }
+
+    /**
+     * Is this transaction, or its paymob order, already recorded on another order?
+     * @param string $transid
+     * @param string $pmorderid
+     * @param bool $paidonly only look at paid orders
+     * @return bool
+     */
+    private function is_used_elsewhere(string $transid, string $pmorderid, bool $paidonly): bool {
+        global $DB;
+
+        $paid = $paidonly ? ' AND o.payment_id IS NOT NULL' : '';
+        $sql = "SELECT n.id
+                  FROM {paygw_paymob_order_notes} n
+                  JOIN {paygw_paymob_orders} o ON o.id = n.orderid
+                 WHERE n.orderid <> :orderid AND (n.transid = :transid OR n.paymobid = :pmorderid) $paid";
+        $params = ['orderid' => $this->id, 'transid' => $transid, 'pmorderid' => $pmorderid];
+        if ($DB->record_exists_sql($sql, $params)) {
+            return true;
+        }
+
+        $sql = "SELECT o.id FROM {paygw_paymob_orders} o WHERE o.id <> :orderid AND o.pm_orderid = :pmorderid $paid";
+        return $DB->record_exists_sql($sql, ['orderid' => $this->id, 'pmorderid' => $pmorderid]);
+    }
+
+    /**
      * Save the payment and process the order
      * This will automatically update the record.
+     * An order is delivered once, even if the confirmation of the payment is received many times.
      */
     public function payment_complete() {
+        $this->run_locked(function () {
+            if ($this->is_paid()) {
+                requester::log('order already delivered');
+                return;
+            }
+            $this->save_and_deliver();
+        });
+    }
+
+    /**
+     * Save the payment and deliver the order. Must be called from payment_complete() only, which holds the lock.
+     */
+    private function save_and_deliver() {
         $paymentid = helper::save_payment($this->get_account_id(),
                                 $this->component,
                                 $this->paymentarea,
