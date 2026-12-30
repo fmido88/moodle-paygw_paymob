@@ -175,6 +175,28 @@ final class payment_test extends advanced_testcase {
         $this->assertSame(2000, $status['amount_cent']);
     }
 
+    public function test_payment_starts_with_every_optional_setting_blank(): void {
+        global $DB;
+        $where = ['accountid' => $this->accountid, 'gateway' => 'paymob'];
+        $stored = json_decode($DB->get_field('payment_gateways', 'config', $where), true);
+        unset($stored['legacy']);
+        $stored['iframe_id'] = '';
+        $stored['minimum_allowed'] = '';
+        $DB->set_field('payment_gateways', 'config', json_encode($stored), $where);
+
+        $payment = $this->createPaymentInstance();
+        $payment->fake_response = (object)[
+            'client_secret' => 'secret',
+            'id' => 1234,
+            'intention_detail' => (object)['amount' => 2000],
+            'payment_methods' => ['card'],
+        ];
+        $result = $payment->get_intention_url();
+
+        $this->assertTrue($result['success']);
+        $this->assertStringContainsString('unifiedcheckout', $result['url']);
+    }
+
     public function test_get_intention_url_fails_if_amount_below_minimum(): void {
         global $DB;
         $where = ['accountid' => $this->accountid, 'gateway' => 'paymob'];

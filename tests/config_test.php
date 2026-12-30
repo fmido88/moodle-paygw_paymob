@@ -112,4 +112,20 @@ final class config_test extends advanced_testcase {
         $this->assertSame(0.0, $config->minimum_allowed);
         $this->assertSame([], $config->integration_ids);
     }
+
+    public function test_missing_fields_read_as_blank(): void {
+        global $DB;
+        $where = ['accountid' => $this->accountid, 'gateway' => 'paymob'];
+        $DB->set_field('payment_gateways', 'config', '{}', $where);
+
+        $config = new config('enrol_fee', 'fee', $this->instanceid);
+
+        $this->assertFalse($config->legacy);
+        $this->assertSame('', $config->public_key);
+        $this->assertSame('', $config->private_key);
+        $this->assertSame('', $config->hmac_hidden);
+        $this->assertSame(0, $config->iframe_id);
+        $this->assertSame(0.0, $config->minimum_allowed);
+        $this->assertSame([], $config->integration_ids_hidden);
+    }
 }

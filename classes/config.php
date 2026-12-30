@@ -71,6 +71,15 @@ class config {
                 $this->$k = $value;
             }
         }
+
+        // Settings saved by older releases may lack a field: read it as blank.
+        foreach ((new \ReflectionClass($this))->getProperties() as $property) {
+            if (!$property->isInitialized($this)) {
+                $blank = null;
+                settype($blank, $property->getType()->getName());
+                $this->{$property->getName()} = $blank;
+            }
+        }
     }
 
     /**
