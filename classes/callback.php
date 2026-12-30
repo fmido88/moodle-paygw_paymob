@@ -90,7 +90,10 @@ class callback {
 
             $status = utils::get_order_status($obj);
 
-            $order->verify_order_changeable(true, $status);
+            // A repeated report, such as a second declined attempt: answer normally so Paymob does not count it as an error.
+            if (!$order->verify_order_changeable(false, $status)) {
+                die("Order not updated: $orderid");
+            }
 
             $refused = $order->apply_signed_transaction($jsondata['obj'], $status);
             if ($refused !== null) {
@@ -159,7 +162,10 @@ class callback {
 
             $status = utils::get_order_status($trans);
             requester::log($cleaned);
-            $order->verify_order_changeable(true, $status);
+            // A repeated report, such as a second declined attempt: answer normally so Paymob does not count it as an error.
+            if (!$order->verify_order_changeable(false, $status)) {
+                die("Order not updated: $orderid");
+            }
 
             if ($status === 'success') {
                 $order->payment_complete();

@@ -130,6 +130,26 @@ final class signed_transaction_test extends \advanced_testcase {
     }
 
     /**
+     * A mobile wallet can report "pending" or a declined attempt first, and confirm the payment later.
+     */
+    public function test_paid_after_pending_and_failed_is_delivered(): void {
+        global $DB;
+        foreach (['pending', 'failed'] as $i => $first) {
+            $order = $this->create_order();
+            $id = ['order' => ['id' => 300 + $i]];
+            $this->assertNull($order->apply_signed_transaction($this->transaction($id + ['id' => 700 + $i]), $first));
+            // The same report again changes nothing.
+            $this->assertFalse($order->verify_order_changeable(false, $first));
+            $this->assertTrue($order->verify_order_changeable(false, 'success'));
+            $this->assertNull($order->apply_signed_transaction($this->transaction($id + ['id' => 800 + $i]), 'success'));
+            $this->assertSame('success', $order->get_status());
+            // A late report does not take a paid order back.
+            $this->assertFalse($order->verify_order_changeable(false, $first));
+        }
+        $this->assertSame(2, $DB->count_records('payments', ['gateway' => 'paymob']));
+    }
+
+    /**
      * Digits moved between two signed values keep the same hmac, and must still be refused.
      */
     public function test_moved_digits_are_refused(): void {
