@@ -94,7 +94,7 @@ class legacy_requester {
         $responsedata = json_decode($response, false);
 
         $curl->cleanopt();
-        if ($httpcode != 200 && $httpcode != 201 ) {
+        if ($httpcode != 200 && $httpcode != 201) {
             // Endpoint returned an error.
             debugging("endpoint return error " . $response);
             return "endpoint return error: " . $response;

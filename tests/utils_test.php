@@ -47,7 +47,9 @@ final class utils_test extends advanced_testcase {
      */
     public function test_get_integration_ids_from_array_return_data(): void {
         $result = utils::get_integration_ids_from_string(
-            '100 : Card (Card : EGP ),200 : Wallet (Wallet : USD )', true);
+            '100 : Card (Card : EGP ),200 : Wallet (Wallet : USD )',
+            true
+        );
 
         $this->assertArrayHasKey(100, $result);
         $this->assertSame('card', strtolower($result[100]->type));

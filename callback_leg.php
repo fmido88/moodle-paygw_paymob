@@ -190,7 +190,8 @@ if (security::verify_legacy_hmac($hmacsecret, $jsondata, $type)) {
             $obj['error_occured'] === "false"
             ) || // Second case Approved in data message.
             (!empty($obj['data_message']) &&
-            $obj['data_message'] === "Approved" )) {
+            $obj['data_message'] === "Approved")
+        ) {
             // Check the actual status from the transaction process callback.
             $status = $order->get_status();
             redirect($url, get_string('paymentresponse', 'paygw_paymob', $status), null, 'success');

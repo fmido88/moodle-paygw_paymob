@@ -302,7 +302,7 @@ class payment extends requester {
             }
         }
 
-        if (empty($integrationids) ) {
+        if (empty($integrationids)) {
             foreach ($this->config->integrationids as $id) {
                 $id = (int)$id;
                 if ($id > 0) {

@@ -25,40 +25,10 @@
 
 namespace paygw_paymob;
 
-defined('MOODLE_INTERNAL') || die();
-
 use advanced_testcase;
 
-/**
- * Tests: testable requester.
- *
- * @package    paygw_paymob
- * @category   test
- * @copyright  2026 Mohammad Farouk
- * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- */
-class testable_requester extends requester {
-    /**
-     * Construct.
-     */
-    public function __construct() {
-        parent::__construct('egy_pk_test_1234', 'egy_pk_test_1234', 'egy_sk_test_1234');
-    }
-
-    /**
-     * Get api url public.
-     */
-    public function get_api_url_public(): string {
-        return $this->get_api_url();
-    }
-
-    /**
-     * Get integration ids public.
-     */
-    public function get_integration_ids_public() {
-        return $this->get_integration_ids();
-    }
-}
+defined('MOODLE_INTERNAL') || die();
+require_once(__DIR__ . '/fixtures/testable_requester.php');
 
 /**
  * Tests: requester test.

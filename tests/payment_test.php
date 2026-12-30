@@ -25,86 +25,11 @@
 
 namespace paygw_paymob;
 
-defined('MOODLE_INTERNAL') || die();
-
 use advanced_testcase;
 use core_payment\helper as payment_helper;
 
-/**
- * Tests: testable payment.
- *
- * @package    paygw_paymob
- * @category   test
- * @copyright  2026 Mohammad Farouk
- * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- */
-class testable_payment extends payment {
-    /** @var object fakeresponse */
-    public object $fakeresponse;
-    /** @var bool requested */
-    public bool $requested = false;
-    /** @var order testorder */
-    public order $testorder;
-    /** @var config testconfig */
-    public config $testconfig;
-
-    /**
-     * Request.
-     * @param mixed $action
-     * @param mixed $data
-     * @param mixed $method
-     * @param mixed $authheader
-     */
-    protected function request($action, $data = [], $method = 'post', $authheader = null) {
-        $this->requested = true;
-        return $this->fakeresponse;
-    }
-
-    /**
-     * Call get user phone.
-     */
-    public function call_get_user_phone() {
-        return $this->get_user_phone();
-    }
-
-    /**
-     * Call get invoice items.
-     */
-    public function call_get_invoice_items() {
-        return $this->get_invoice_items();
-    }
-
-    /**
-     * Call create intention.
-     * @param mixed $data
-     */
-    public function call_create_intention($data) {
-        return $this->create_intention($data);
-    }
-
-    /**
-     * Call get integration ids array.
-     */
-    public function call_get_integration_ids_array() {
-        $reflection = new \ReflectionMethod($this, 'get_integration_ids_array');
-        $reflection->setAccessible(true);
-        return $reflection->invoke($this);
-    }
-
-    /**
-     * Get order.
-     */
-    public function get_order() {
-        return $this->order;
-    }
-
-    /**
-     * Get config.
-     */
-    public function get_config() {
-        return $this->config;
-    }
-}
+defined('MOODLE_INTERNAL') || die();
+require_once(__DIR__ . '/fixtures/testable_payment.php');
 
 /**
  * Tests: payment test.

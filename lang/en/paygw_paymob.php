@@ -173,6 +173,8 @@ $string['refundedamountcents'] = 'Refunded Amount (in cents)';
 $string['refunding_failed'] = 'Refunding process failed';
 $string['refunding_status'] = 'Refunding status';
 $string['refunding_successfully'] = 'Transaction refunded successfully';
+$string['refused_message'] = 'A Paymob confirmation for order {$a->orderid} (transaction {$a->transid}) was refused and nothing was delivered. Reason: {$a->reason}. Check the transaction in the Paymob dashboard: if the buyer paid, deliver the item or refund the payment.';
+$string['refused_subject'] = 'Paymob payment refused for order {$a->orderid}';
 $string['response_message'] = 'Response message';
 
 
@@ -199,6 +201,4 @@ $string['voided_successfully'] = 'Transaction voided successfully';
 $string['voiding_status'] = 'Voiding status';
 
 
-$string['refused_message'] = 'A Paymob confirmation for order {$a->orderid} (transaction {$a->transid}) was refused and nothing was delivered. Reason: {$a->reason}. Check the transaction in the Paymob dashboard: if the buyer paid, deliver the item or refund the payment.';
-$string['refused_subject'] = 'Paymob payment refused for order {$a->orderid}';
 $string['wallet_phone_number'] = 'Wallet Phone Number';

@@ -47,7 +47,7 @@ class callback {
         $postdata = file_get_contents('php://input');
         $jsondata = json_decode($postdata, true);
 
-        if (isset($jsondata['type']) && security::filter_var('hmac', 'REQUEST') && 'TRANSACTION' === $jsondata['type'] ) {
+        if (isset($jsondata['type']) && security::filter_var('hmac', 'REQUEST') && 'TRANSACTION' === $jsondata['type']) {
             $this->accept_webhook($jsondata);
         } else {
             $this->flash_webhook($jsondata);

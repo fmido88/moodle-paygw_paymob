@@ -18,6 +18,7 @@ namespace paygw_paymob\table;
 
 use paygw_paymob\order;
 use stdClass;
+
 defined('MOODLE_INTERNAL') || die();
 global $CFG;
 require_once($CFG->libdir . '/tablelib.php');
@@ -29,7 +30,6 @@ require_once($CFG->libdir . '/tablelib.php');
  * @copyright  2024 Mohammad Farouk <phun.for.physics@gmail.com>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-
 class orders extends \table_sql {
     /**
      * Construct orders table

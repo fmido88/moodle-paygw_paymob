@@ -25,10 +25,11 @@
 
 namespace paygw_paymob;
 
-defined('MOODLE_INTERNAL') || die();
-
 use advanced_testcase;
 use core_payment\helper as payment_helper;
+
+defined('MOODLE_INTERNAL') || die();
+require_once(__DIR__ . '/fixtures/testable_payment_legacy.php');
 
 /**
  * Tests: integration test.
@@ -269,32 +270,5 @@ final class integration_test extends advanced_testcase {
         // Void is allowed on success with special status flag.
         $order->update_status('success', false);
         $this->assertTrue($order->verify_order_changeable(false, 'voided'));
-    }
-}
-
-/**
- * Tests: testable payment legacy.
- *
- * @package    paygw_paymob
- * @category   test
- * @copyright  2026 Mohammad Farouk
- * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- */
-class testable_payment_legacy extends payment {
-    /** @var object fakeresponse */
-    public object $fakeresponse;
-    /** @var bool requested */
-    public bool $requested = false;
-
-    /**
-     * Request.
-     * @param mixed $action
-     * @param mixed $data
-     * @param mixed $method
-     * @param mixed $authheader
-     */
-    protected function request($action, $data = [], $method = 'post', $authheader = null) {
-        $this->requested = true;
-        return $this->fakeresponse ?? (object)[];
     }
 }

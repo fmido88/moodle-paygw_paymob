@@ -133,6 +133,8 @@ $string['privacy:metadata:paygw_paymob:lastname'] = 'سيتم إرسال الأ�
 $string['privacy:metadata:paygw_paymob:phone'] = 'سيتم إرسال رقم الهاتف وفي حالة عدم تواجده أو عدم صحته لن تتم العملية بشكل صحيح.';
 
 
+$string['refused_message'] = 'تم رفض تأكيد من Paymob للطلب {$a->orderid} (العملية {$a->transid}) ولم يتم تسليم أي شيء. السبب: {$a->reason}. راجع العملية في لوحة تحكم Paymob: إذا كان المشتري قد دفع فسلّم المشتريات أو أعد المبلغ.';
+$string['refused_subject'] = 'تم رفض دفعة Paymob للطلب {$a->orderid}';
 $string['savedcardsnotify'] = 'أهلا {$a}, على ما يبدو أنك بالفعل قمت بحفظ بعض كروت الدفع الإلكتروني, يمكنك إستخدام إحداها أو إضافة كارت جديد.';
 $string['somethingwrong'] = 'شيء ما خطأ. برجاء المحاولة في وقت لاحق وإذا إستمرت المشكلة, برجاء الإتصال بالدعم.';
 $string['success_continue'] = 'بعد التأكد من الدفع .. إضغط هنا.';
@@ -144,6 +146,4 @@ $string['usenewcard'] = 'إستخدم كارت أخر';
 $string['verification_failed'] = 'فشل في تأكيد البيانات, يبدو أنك تحاول الوصول إلى المعلومات الخاطئة';
 
 
-$string['refused_message'] = 'تم رفض تأكيد من Paymob للطلب {$a->orderid} (العملية {$a->transid}) ولم يتم تسليم أي شيء. السبب: {$a->reason}. راجع العملية في لوحة تحكم Paymob: إذا كان المشتري قد دفع فسلّم المشتريات أو أعد المبلغ.';
-$string['refused_subject'] = 'تم رفض دفعة Paymob للطلب {$a->orderid}';
 $string['wallet_phone_number'] = 'رقم الهاتف المسجل به محفظة إلكترونية';
