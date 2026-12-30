@@ -228,8 +228,12 @@ class gateway extends \core_payment\gateway {
      * @param array $files
      * @param array $errors form errors (passed by reference)
      */
-    public static function validate_gateway_form(\core_payment\form\account_gateway $form,
-                                                 \stdClass $data, array $files, array &$errors): void {
+    public static function validate_gateway_form(
+        \core_payment\form\account_gateway $form,
+        \stdClass $data,
+        array $files,
+        array &$errors
+    ): void {
         $ok = true;
 
         if ($data->enabled) {
@@ -292,7 +296,6 @@ class gateway extends \core_payment\gateway {
                     $errors['integration_ids_select'] = get_string('no_same_type_integrations', 'paygw_paymob');
                     $ok = false;
                 }
-
             }
 
             if (!$ok) {

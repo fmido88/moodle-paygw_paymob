@@ -74,4 +74,3 @@ $functions = [
         'ajax'        => true,
     ],
 ];
-

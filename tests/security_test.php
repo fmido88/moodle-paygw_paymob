@@ -25,6 +25,7 @@ use advanced_testcase;
  * @category   test
  * @copyright  2026 Mohammad Farouk
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @covers     \paygw_paymob\security
  */
 final class security_test extends advanced_testcase {
     /**

@@ -29,6 +29,7 @@ require_once($CFG->libdir . '/tablelib.php');
  * @copyright  2024 Mohammad Farouk <phun.for.physics@gmail.com>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 class orders extends \table_sql {
     /**
      * Construct orders table
@@ -139,7 +140,6 @@ class orders extends \table_sql {
             }
             return $out;
         }
-
     }
     /**
      * Render the inquiry button

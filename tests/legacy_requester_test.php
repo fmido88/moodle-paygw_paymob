@@ -25,6 +25,7 @@ use advanced_testcase;
  * @category   test
  * @copyright  2026 Mohammad Farouk
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @covers     \paygw_paymob\legacy_requester
  */
 final class legacy_requester_test extends advanced_testcase {
     /**
@@ -63,6 +64,8 @@ final class legacy_requester_test extends advanced_testcase {
         $requester = new legacy_requester('test123');
         $result = $requester->request_token('test123');
 
+        // The refusal is reported as a debugging message.
+        $this->resetDebugging();
         $this->assertFalse($result);
     }
 

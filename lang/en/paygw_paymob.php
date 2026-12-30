@@ -199,6 +199,6 @@ $string['voided_successfully'] = 'Transaction voided successfully';
 $string['voiding_status'] = 'Voiding status';
 
 
-$string['wallet_phone_number'] = 'Wallet Phone Number';
 $string['refused_message'] = 'A Paymob confirmation for order {$a->orderid} (transaction {$a->transid}) was refused and nothing was delivered. Reason: {$a->reason}. Check the transaction in the Paymob dashboard: if the buyer paid, deliver the item or refund the payment.';
 $string['refused_subject'] = 'Paymob payment refused for order {$a->orderid}';
+$string['wallet_phone_number'] = 'Wallet Phone Number';

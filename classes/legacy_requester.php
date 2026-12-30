@@ -74,7 +74,7 @@ class legacy_requester {
      */
     protected function http_post($urlpath, $data = []) {
         global $CFG;
-        require_once($CFG->libdir."/filelib.php");
+        require_once($CFG->libdir . "/filelib.php");
         $curl = new \curl();
 
         $options = [
@@ -235,8 +235,7 @@ class legacy_requester {
         $payment = $this->http_post("acceptance/payment_keys", $data);
 
         if (!empty($payment) && isset($payment->token)) {
-
-            $return = new \stdClass;
+            $return = new \stdClass();
             $return->orderid  = $orderid;
             $return->paytoken = $payment->token;
             $this->paydata = $return;
@@ -272,7 +271,7 @@ class legacy_requester {
         if ($request) {
             if (isset($request->pending) && $request->pending) {
                 if (isset($request->data->bill_reference)) {
-                    $return = new \stdClass;
+                    $return = new \stdClass();
                     $return->orderid   = $request->order->id;
                     $return->method    = $request->source_data->type;
                     $return->reference = $request->data->bill_reference;
@@ -310,7 +309,7 @@ class legacy_requester {
 
         if ($request) {
             if (isset($request->redirect_url)) {
-                $return = new \stdClass;
+                $return = new \stdClass();
                 $return->redirecturl = $request->redirect_url;
                 $return->iframeurl   = $request->iframe_redirection_url;
                 $return->orderid     = $request->order->id;

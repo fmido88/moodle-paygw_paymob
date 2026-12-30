@@ -26,7 +26,7 @@ namespace paygw_paymob;
 
 defined('MOODLE_INTERNAL') || die();
 
-use core\exception\moodle_exception;
+use moodle_exception;
 use core_useragent;
 use curl;
 use moodle_url;
@@ -301,8 +301,10 @@ class requester {
                 $online = $integration->integration_type == 'online_new';
                 $online = $online || ($integration->integration_type == 'online');
 
-                if ($online && !$integration->is_standalone
-                            && ($integration->is_live == $islive || $nomode)) {
+                if (
+                    $online && !$integration->is_standalone
+                    && ($integration->is_live == $islive || $nomode)
+                ) {
                     $integrationids[$integration->id] = [
                         'id'       => $integration->id,
                         'type'     => $type,

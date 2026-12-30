@@ -21,6 +21,7 @@
  * @copyright  2023 Mo Farouk <phun.for.physics@gmail.com>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 namespace paygw_paymob;
 
 /** Notifications class.
@@ -32,7 +33,6 @@ namespace paygw_paymob;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class notifications {
-
     /**
      * The order is processing or need action.
      */
@@ -227,4 +227,3 @@ class notifications {
         return $messageid;
     }
 }
-

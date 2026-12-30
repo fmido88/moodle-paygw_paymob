@@ -113,6 +113,7 @@ class testable_payment extends payment {
  * @category   test
  * @copyright  2026 Mohammad Farouk
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @covers     \paygw_paymob\payment
  */
 final class payment_test extends advanced_testcase {
     /** @var int userid */

@@ -26,6 +26,7 @@ use core_payment\helper as payment_helper;
  * @category   test
  * @copyright  2026 Mohammad Farouk
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @covers     \paygw_paymob\order
  */
 final class order_test extends advanced_testcase {
     /** @var int userid */

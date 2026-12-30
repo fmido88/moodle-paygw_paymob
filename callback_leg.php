@@ -23,6 +23,7 @@
  * @copyright   2023 Mohammad Farouk <phun.for.physics@gmail.com>
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 use paygw_paymob\notifications;
 use paygw_paymob\security;
 use paygw_paymob\order;
@@ -53,14 +54,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $type = $jsondata['type'];
     if ($type === 'TRANSACTION') {
         $orderid = $obj['order']['id'];
-
     } else if ($type === 'DELIVERY_STATUS') {
         $orderid = $obj['order']['id'];
-
     } else if ($type === 'TOKEN') {
         $orderid = $obj['order_id'];
     }
-
 } else if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     // This is a client side not server side, so let's make sure that the user is logged in.
     require_login(null, false);
@@ -102,8 +100,6 @@ if (security::verify_legacy_hmac($hmacsecret, $jsondata, $type)) {
             $status = paygw_paymob\utils::get_order_status($obj);
             // Successful payment.
             if ($status === 'success') {
-
-
                 // Check if there is a receipt from paymob.
                 if (isset($obj['data']['receipt_url'])) {
                     // Send the user the receipt url.
@@ -123,28 +119,22 @@ if (security::verify_legacy_hmac($hmacsecret, $jsondata, $type)) {
 
                 $order->verify_order_changeable(true, $status);
                 $order->payment_complete();
-
             } else if ($status === 'refunded') {
-
                 $order->update_status('refunded');
                 notifications::notify($order, 'refunded');
-
             } else if ($status === 'voided') {
-
                 $order->update_status('voided');
                 notifications::notify($order, 'voided');
-
-            } else if ( // Pending payments, This means that the user didn't complete it yet.
+            } else if (
+                 // Pending payments, This means that the user didn't complete it yet.
                 $obj['success'] === false &&
                 $obj['is_voided'] === false &&
                 $obj['is_refunded'] === false &&
                 $obj['is_void'] === false &&
                 $obj['is_refund'] === false
             ) {
-
                 $order->update_status('pending');
                 notifications::notify($order, 'pending');
-
             }
 
             $order->add_note_from_transaction($obj);
@@ -171,8 +161,8 @@ if (security::verify_legacy_hmac($hmacsecret, $jsondata, $type)) {
                 if (empty($token)) {
                     $tokendata['token'] = $obj['token'];
                     $DB->insert_record($tablename, $tokendata);
-
-                } else { // Exists? update the data.
+                } else {
+                    // Exists? update the data.
                     $tokenid = $DB->get_field($tablename, 'id', $tokendata);
                     $tokendata['token'] = $obj['token'];
                     $tokendata['id']    = $tokenid;
@@ -201,11 +191,11 @@ if (security::verify_legacy_hmac($hmacsecret, $jsondata, $type)) {
             ) || // Second case Approved in data message.
             (!empty($obj['data_message']) &&
             $obj['data_message'] === "Approved" )) {
-
             // Check the actual status from the transaction process callback.
             $status = $order->get_status();
             redirect($url, get_string('paymentresponse', 'paygw_paymob', $status), null, 'success');
-        } else { // Otherwise the transaction is declined.
+        } else {
+            // Otherwise the transaction is declined.
             $order->update_status('declined');
 
             if (empty($obj['data_message'])) {
@@ -221,8 +211,12 @@ if (security::verify_legacy_hmac($hmacsecret, $jsondata, $type)) {
             ];
             // Notify user with the reason of declination if it is set.
             notifications::notify($order, 'declined', $a);
-            redirect(new moodle_url('/payment/gateway/paymob/method.php', $params),
-                        get_string('paymentcancelled', 'paygw_paymob', $a), null, 'error');
+            redirect(
+                new moodle_url('/payment/gateway/paymob/method.php', $params),
+                get_string('paymentcancelled', 'paygw_paymob', $a),
+                null,
+                'error'
+            );
         }
     }
 } else {

@@ -16,7 +16,7 @@
 
 namespace paygw_paymob;
 
-use core\exception\moodle_exception;
+use moodle_exception;
 use stdClass;
 
 /**
@@ -27,7 +27,6 @@ use stdClass;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class utils {
-
     /**
      * Parse array of integration ids from stored string
      * @param string $integrationids
@@ -50,7 +49,7 @@ class utils {
     public static function get_integration_ids_from_array(array $integrationids, bool $returndata = false): array {
         $output = [];
         foreach ($integrationids as $entry) {
-            $parts = explode( ':', $entry );
+            $parts = explode(':', $entry);
             // Parts in order " id : name (type : currency )".
             $id = (int)trim($parts[0]);
             if (isset($parts[2]) && $id > 0) {
@@ -94,8 +93,10 @@ class utils {
         $out = [];
         $types = ['card', 'wallet', 'aman', 'kiosk'];
         foreach ($integrations as $key => $object) {
-            if (!\in_array($key, $ids)
-                || $object->currency !== $currency) {
+            if (
+                !\in_array($key, $ids)
+                || $object->currency !== $currency
+            ) {
                 unset($integrations[$key]);
                 continue;
             }
@@ -111,7 +112,7 @@ class utils {
     /**
      * Implode the integration ids to string to be saved in the
      * configuration.
-     * @param array $integrationids
+     * @param ?array $integrationids
      * @return string
      */
     public static function integration_ids_to_string(?array $integrationids): string {
@@ -243,10 +244,12 @@ class utils {
 
         $parts = explode('_', $key);
 
-        if (\count($parts) !== 4
+        if (
+            \count($parts) !== 4
             || \strlen($parts[0]) !== 3
             || \strlen($parts[1]) !== 2
-            || \strlen($parts[2]) !== 4) {
+            || \strlen($parts[2]) !== 4
+        ) {
             return false;
         }
 
@@ -283,7 +286,7 @@ class utils {
 
     /**
      * Get the the order status from the transaction object.
-     * @param array|object $obj
+     * @param array|stdClass $obj
      * @return string
      */
     public static function get_order_status(array|stdClass $obj): string {
@@ -328,7 +331,7 @@ class utils {
 
     /**
      * Get the order id from the response.
-     * @param string $merchantintentionid
+     * @param ?string $merchantintentionid
      * @return ?int
      */
     public static function extract_order_id(?string $merchantintentionid): ?int {
@@ -350,7 +353,7 @@ class utils {
     public static function get_time_zone(string $country): string {
         global $CFG;
         $default = !empty($CFG->timezone) ? $CFG->timezone : 'Africa/Cairo';
-        return match($country) {
+        return match ($country) {
             'omn' => 'Asia/Muscat',
             'ksa', 'sau' => 'Asia/Riyadh',
             'pak' => 'Asia/Karachi',

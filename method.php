@@ -54,7 +54,7 @@ $haswallet = false;
 $hasaman = false;
 $hasany = false;
 foreach ($methods as $key => $id) {
-    $var = 'has'.$key;
+    $var = 'has' . $key;
     $$var = true;
     $hasany = true;
 }
@@ -69,8 +69,8 @@ $min = $config->minimum_allowed ?? 0;
 $PAGE->set_context(context_system::instance());
 
 $PAGE->set_url('/payment/gateway/paymob/method.php', $params);
-$PAGE->set_title(format_string('Paying for '.$description));
-$PAGE->set_heading(format_string('Paying for '.$description));
+$PAGE->set_title(format_string('Paying for ' . $description));
+$PAGE->set_heading(format_string('Paying for ' . $description));
 
 $PAGE->set_cacheable(false);
 $PAGE->set_pagelayout('frontpage');
@@ -78,8 +78,7 @@ $PAGE->set_pagelayout('frontpage');
 echo $OUTPUT->header();
 
 if ($cost >= (float)$min && $hasany) {
-
-    $templatedata = new stdClass;
+    $templatedata = new stdClass();
     $templatedata->description = $description;
     $templatedata->orderid     = $order->get_id();
     $templatedata->fee         = $cost;
@@ -99,9 +98,9 @@ if ($cost >= (float)$min && $hasany) {
         $templatedata->savedcardsnotify = get_string('savedcardsnotify', 'paygw_paymob', fullname($USER));
         $savedcards = [];
         foreach ($cards as $key => $card) {
-            $savedcards['card_'.$key] = new stdClass;
+            $savedcards['card_' . $key] = new stdClass();
             foreach ($card as $c => $i) {
-                $savedcards['card_'.$key]->$c = $i;
+                $savedcards['card_' . $key]->$c = $i;
             }
         }
         $templatedata->savedcards = array_values($savedcards);

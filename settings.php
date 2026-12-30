@@ -26,14 +26,16 @@
 defined('MOODLE_INTERNAL') || die();
 
 if ($ADMIN->fulltree) {
-
     $settings->add(new admin_setting_heading('paygw_paymob_settings', '', get_string('pluginname_desc', 'paygw_paymob')));
 
     \core_payment\helper::add_common_gateway_settings($settings, 'paygw_paymob');
 }
 
 $reporturl = new moodle_url("/payment/gateway/paymob/report.php");
-$report = new admin_externalpage('paygw_payment_report',
-                                get_string('orders_report', 'paygw_paymob'),
-                                $reporturl, 'paygw/paymob:ordersview');
+$report = new admin_externalpage(
+    'paygw_payment_report',
+    get_string('orders_report', 'paygw_paymob'),
+    $reporturl,
+    'paygw/paymob:ordersview'
+);
 $ADMIN->add('reports', $report);

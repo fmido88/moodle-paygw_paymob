@@ -59,6 +59,9 @@ class config {
     public readonly float $minimumallowed;
     /**
      * Construct.
+     * @param string $component
+     * @param string $paymentarea
+     * @param int $itemid
      */
     public function __construct(
         /** @var string component */

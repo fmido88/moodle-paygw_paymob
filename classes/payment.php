@@ -96,7 +96,6 @@ class payment extends requester {
         } else if (!empty($user->phone2)) {
             $userphone = $user->phone2;
         } else {
-
             if (!isset($user->profile)) {
                 require_once("{$CFG->dirroot}/user/profile/lib.php");
                 profile_load_custom_fields($user);

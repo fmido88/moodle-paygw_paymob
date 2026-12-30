@@ -87,7 +87,6 @@ class callback {
 
         $hmackey = $config->hmachidden;
         if (security::verify_hmac($hmackey, $jsondata, null, security::filter_var('hmac', 'REQUEST'))) {
-
             $status = utils::get_order_status($obj);
 
             // A repeated report, such as a second declined attempt: answer normally so Paymob does not count it as an error.
@@ -101,7 +100,7 @@ class callback {
                 die("Order not updated: $orderid");
             }
 
-            requester::log('order status: '. $status);
+            requester::log('order status: ' . $status);
 
             die("Order updated: $orderid");
         } else {
@@ -145,14 +144,12 @@ class callback {
             $cents = 1000;
         }
 
-        if (!security::verify_hmac($config->hmachidden, $jsondata,
-                    [
-                        'id'     => $orderintensionid,
-                        'amount' => $orderamount,
-                        'cents'  => $cents,
-                    ]
-                )
-        ) {
+        $signed = [
+            'id'     => $orderintensionid,
+            'amount' => $orderamount,
+            'cents'  => $cents,
+        ];
+        if (!security::verify_hmac($config->hmachidden, $jsondata, $signed)) {
             requester::log("can not verify order: $orderid");
             die("can not verify order: $orderid");
         }
@@ -208,7 +205,7 @@ class callback {
 
         $integrationid = security::filter_var('integration_id');
         $type          = security::filter_var('source_data_type');
-        $subtype       = security::filter_var('source_data_sub_type' );
+        $subtype       = security::filter_var('source_data_sub_type');
         $id            = security::filter_var('id');
         $gatewaymsg    = security::filter_var('data_message') ?? '';
         $url = $order->get_redirect_url();
@@ -229,15 +226,11 @@ class callback {
 
             $msg = get_string('paymentresponse', 'paygw_paymob', $order->get_status());
             $notifytype = \core\notification::SUCCESS;
-
         } else if ($status !== 'failed') {
-
             $order->update_status_if_unpaid($status);
             $msg = get_string('paymentcancelled', 'paygw_paymob', $gatewaymsg);
             $notifytype = \core\notification::INFO;
-
         } else {
-
             $order->update_status_if_unpaid('failed');
             $msg = get_string('paymentcancelled', 'paygw_paymob', $gatewaymsg);
             $notifytype = \core\notification::ERROR;

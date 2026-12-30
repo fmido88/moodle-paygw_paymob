@@ -144,6 +144,6 @@ $string['usenewcard'] = 'إستخدم كارت أخر';
 $string['verification_failed'] = 'فشل في تأكيد البيانات, يبدو أنك تحاول الوصول إلى المعلومات الخاطئة';
 
 
-$string['wallet_phone_number'] = 'رقم الهاتف المسجل به محفظة إلكترونية';
 $string['refused_message'] = 'تم رفض تأكيد من Paymob للطلب {$a->orderid} (العملية {$a->transid}) ولم يتم تسليم أي شيء. السبب: {$a->reason}. راجع العملية في لوحة تحكم Paymob: إذا كان المشتري قد دفع فسلّم المشتريات أو أعد المبلغ.';
 $string['refused_subject'] = 'تم رفض دفعة Paymob للطلب {$a->orderid}';
+$string['wallet_phone_number'] = 'رقم الهاتف المسجل به محفظة إلكترونية';

@@ -122,7 +122,6 @@ class order {
 
             $this->rawcost = $this->payable->get_amount();
             $this->currency = $this->payable->get_currency();
-
         } catch (\dml_missing_record_exception $e) {
             if (!empty($this->paymentid)) {
                 $paymentrecord = $DB->get_record('payments', ['id' => $this->paymentid], '*', MUST_EXIST);
@@ -366,8 +365,10 @@ class order {
         // Method only exists in 3.11+.
         if (method_exists('\core_payment\helper', 'get_success_url')) {
             $url = helper::get_success_url($this->component, $this->paymentarea, $this->itemid);
-        } else if (($this->component == 'enrol_fee' && $this->paymentarea == 'fee')
-                || ($this->component == 'enrol_wallet' && $this->paymentarea == 'enrol')) {
+        } else if (
+            ($this->component == 'enrol_fee' && $this->paymentarea == 'fee')
+            || ($this->component == 'enrol_wallet' && $this->paymentarea == 'enrol')
+        ) {
             $enrol = explode('_', $this->component, 2)[1];
             $courseid = $DB->get_field('enrol', 'courseid', ['enrol' => $enrol, 'id' => $this->itemid]);
             if (!empty($courseid)) {
@@ -399,7 +400,7 @@ class order {
                 if ($status === 'success') {
                     die("Cannot change order status from $this->status .' to '. $status");
                 }
-                throw new \moodle_exception('order_unchangeable', 'paygw_paymob', '', $this->status .' to '. $status);
+                throw new \moodle_exception('order_unchangeable', 'paygw_paymob', '', $this->status . ' to ' . $status);
             }
             return false;
         }
@@ -591,23 +592,27 @@ class order {
      * Save the payment and deliver the order. Must be called from payment_complete() only, which holds the lock.
      */
     private function save_and_deliver() {
-        $paymentid = helper::save_payment($this->get_account_id(),
-                                $this->component,
-                                $this->paymentarea,
-                                $this->itemid,
-                                $this->userid,
-                                $this->cost,
-                                $this->currency,
-                                'paymob');
+        $paymentid = helper::save_payment(
+            $this->get_account_id(),
+            $this->component,
+            $this->paymentarea,
+            $this->itemid,
+            $this->userid,
+            $this->cost,
+            $this->currency,
+            'paymob'
+        );
 
         $this->update_status('success', false);
         $this->set_paymentid($paymentid);
 
-        helper::deliver_order($this->component,
-                              $this->paymentarea,
-                              $this->itemid,
-                              $paymentid,
-                              $this->userid);
+        helper::deliver_order(
+            $this->component,
+            $this->paymentarea,
+            $this->itemid,
+            $paymentid,
+            $this->userid
+        );
 
         requester::log('order delivered');
         // Notify user.
@@ -757,9 +762,11 @@ class order {
                 return new order(reset($notes)->orderid);
             }
         }
-        throw new \dml_missing_record_exception(self::TABLENAME,
-                                               'SELECT * FROM {'.self::TABLENAME.'} WHERE pm_orderid = :pmorderid',
-                                               ['pmorderid' => $pmorderid]);
+        throw new \dml_missing_record_exception(
+            self::TABLENAME,
+            'SELECT * FROM {' . self::TABLENAME . '} WHERE pm_orderid = :pmorderid',
+            ['pmorderid' => $pmorderid]
+        );
     }
     /**
      * Get all orders

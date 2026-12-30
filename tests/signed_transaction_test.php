@@ -171,8 +171,11 @@ final class signed_transaction_test extends \advanced_testcase {
         global $DB;
         $order = $this->create_order();
         $signed = $this->transaction(['amount_cents' => 100, 'owner' => 9, 'pending' => false, 'success' => true]);
-        foreach (['error_occured', 'has_parent_transaction', 'is_3d_secure', 'is_auth', 'is_capture',
-                'is_refunded', 'is_standalone_payment', 'is_voided'] as $flag) {
+        $flags = [
+            'error_occured', 'has_parent_transaction', 'is_3d_secure', 'is_auth', 'is_capture',
+            'is_refunded', 'is_standalone_payment', 'is_voided',
+        ];
+        foreach ($flags as $flag) {
             $signed[$flag] = false;
         }
         $signed['source_data']['pan'] = '1234';
@@ -201,9 +204,12 @@ final class signed_transaction_test extends \advanced_testcase {
      */
     private function sign(array $obj, string $key): string {
         $text = '';
-        foreach (['amount_cents', 'created_at', 'currency', 'error_occured', 'has_parent_transaction', 'id',
-                'integration_id', 'is_3d_secure', 'is_auth', 'is_capture', 'is_refunded', 'is_standalone_payment',
-                'is_voided', 'order', 'owner', 'pending'] as $name) {
+        $names = [
+            'amount_cents', 'created_at', 'currency', 'error_occured', 'has_parent_transaction', 'id',
+            'integration_id', 'is_3d_secure', 'is_auth', 'is_capture', 'is_refunded', 'is_standalone_payment',
+            'is_voided', 'order', 'owner', 'pending',
+        ];
+        foreach ($names as $name) {
             $value = $name === 'order' ? $obj['order']['id'] : $obj[$name];
             $text .= is_bool($value) ? utils::bool_to_string($value) : $value;
         }

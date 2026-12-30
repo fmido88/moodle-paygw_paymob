@@ -245,7 +245,6 @@ class security {
     private static function get_legacy_data_for_hmac($data) {
         $string = [];
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-
             // Prepare the string for hmac hash calculation.
             $string = $data['obj']; // Same as $obj in this kind of request.
             $type = $data['type'];
@@ -268,9 +267,7 @@ class security {
             } else if ($type === 'DELIVERY_STATUS') {
                 $string['order'] = $string['order']['id'];
             }
-
         } else if ($_SERVER['REQUEST_METHOD'] === 'GET') {
-
             // We only need this here for checking the security hmac.
             // So we must use the variable $_GET as it is.
             foreach ($data as $k => $v) {

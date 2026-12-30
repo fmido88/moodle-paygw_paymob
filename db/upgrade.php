@@ -35,7 +35,6 @@ function xmldb_paygw_paymob_upgrade($oldversion) {
     global $DB;
     $dbman = $DB->get_manager();
     if ($oldversion < 2024062602) {
-
         // Define table paygw_paymob_orders to be created.
         $table = new xmldb_table('paygw_paymob_orders');
 
@@ -85,7 +84,6 @@ function xmldb_paygw_paymob_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2024062602, 'paygw', 'paymob');
     }
     if ($oldversion < 2024063000) {
-
         // Define field integrationid to be added to paygw_paymob_order_notes.
         $table = new xmldb_table('paygw_paymob_order_notes');
         $field = new xmldb_field('integrationid', XMLDB_TYPE_INTEGER, '20', null, null, null, null, 'subtype');

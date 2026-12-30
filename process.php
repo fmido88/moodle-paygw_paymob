@@ -22,6 +22,7 @@
  * @copyright   2023 Mohammad Farouk <phun.for.physics@gmail.com>
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 use paygw_paymob\legacy_requester;
 
 require_once(__DIR__ . '/../../../config.php');
@@ -45,13 +46,15 @@ $order = new paygw_paymob\order($orderid);
 if ($order->get_userid() != $USER->id) {
     throw new moodle_exception('nopermissions', 'error', '', 'pay for this order');
 }
-$returnbackurl = new moodle_url('/payment/gateway/paymob/method.php',
-                                        [
-                                            'component'   => $order->get_component(),
-                                            'paymentarea' => $order->get_paymentarea(),
-                                            'itemid'      => $order->get_itemid(),
-                                            'description' => $description,
-                                        ]);
+$returnbackurl = new moodle_url(
+    '/payment/gateway/paymob/method.php',
+    [
+        'component'   => $order->get_component(),
+        'paymentarea' => $order->get_paymentarea(),
+        'itemid'      => $order->get_itemid(),
+        'description' => $description,
+    ]
+);
 
 // Check first if the user try to delete old card, and send back the required params.
 if (!empty($delete)) {
@@ -114,13 +117,11 @@ if ($method == 'wallet' && array_key_exists('wallet', $methods)) {
     // Redirect the user to the payment page.
     if (!empty($walleturl)) {
         redirect($walleturl);
-
     } else if (!empty($iframeurl)) {
         redirect($iframeurl);
     } else {
-        redirect($returnbackurl, $error, null, 'error');;
+        redirect($returnbackurl, $error, null, 'error');
     }
-
 } else if ($method == 'aman' && isset($methods['aman'])) {
     // Get the integration id of this payment method.
     $intid       = $methods['aman'];
@@ -150,7 +151,7 @@ if ($method == 'wallet' && array_key_exists('wallet', $methods)) {
     $PAGE->set_pagelayout('frontpage');
     echo $OUTPUT->header();
 
-    $templatedata = new stdClass;
+    $templatedata = new stdClass();
     $templatedata->ref = $reference;
     $templatedata->show_accept_iframe = false;
 
@@ -162,7 +163,6 @@ if ($method == 'wallet' && array_key_exists('wallet', $methods)) {
 
     echo $OUTPUT->footer();
     exit;
-
 } else if ($method == 'card' && isset($methods['card']) && !empty($config->iframe_id)) {
     // Get the integration id of this payment method.
     $intid = $methods['card'];
@@ -194,9 +194,9 @@ if ($method == 'wallet' && array_key_exists('wallet', $methods)) {
     echo $OUTPUT->header();
 
     // Set the final iframe url.
-    $iframe = 'https://accept.paymobsolutions.com/api/acceptance/iframes/'.$iframeid.'?payment_token='.$token;
+    $iframe = 'https://accept.paymobsolutions.com/api/acceptance/iframes/' . $iframeid . '?payment_token=' . $token;
 
-    $templatedata = new stdClass;
+    $templatedata = new stdClass();
     $templatedata->iframeurl          = $iframe;
     $templatedata->show_accept_iframe = true;
 
@@ -204,7 +204,6 @@ if ($method == 'wallet' && array_key_exists('wallet', $methods)) {
 
     echo $OUTPUT->footer();
     exit;
-
 } else {
     redirect($returnbackurl, get_string('invalidmethod', 'paygw_paymob'));
 }

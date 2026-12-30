@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 namespace paygw_paymob\ajax;
-use core\exception\moodle_exception;
+use moodle_exception;
 use core_external\external_api;
 use core_external\external_function_parameters;
 use core_external\external_single_structure;
@@ -30,8 +30,8 @@ use paygw_paymob\actions;
  * @copyright  2024 Mohammad Farouk <phun.for.physics@gmail.com>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-class transaction extends external_api {
 
+class transaction extends external_api {
     /**
      * Parameters description for get_payment_url()
      * @return external_function_parameters

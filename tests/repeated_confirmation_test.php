@@ -37,6 +37,8 @@ final class repeated_confirmation_test extends \advanced_testcase {
         require_once($CFG->libdir . '/enrollib.php');
 
         $this->resetAfterTest();
+        // Before Moodle 5.0 a disabled gateway cannot send its messages.
+        \core\plugininfo\paygw::enable_plugin('paymob', true);
         $this->redirectMessages();
         $user = $this->getDataGenerator()->create_user();
         $this->setUser($user);
