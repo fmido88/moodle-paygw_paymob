@@ -27,5 +27,6 @@ defined('MOODLE_INTERNAL') || die();
 $plugin->component = 'paygw_paymob';
 $plugin->release   = '3.5.6';
 $plugin->version   = 2026122900;
-$plugin->requires  = 2022112800;
+$plugin->requires  = 2024042200; // Moodle 4.4: the code needs PHP 8.1.
+$plugin->supported = [404, 502];
 $plugin->maturity  = MATURITY_STABLE;

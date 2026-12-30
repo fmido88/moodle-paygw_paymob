@@ -56,18 +56,32 @@ class config {
         public readonly int $itemid
     ) {
         $config = helper::get_gateway_configuration($component, $paymentarea, $itemid, 'paymob');
-        $integrationidshidden = explode(',', $config['integration_ids_hidden']);
+        $integrationidshidden = explode(',', $config['integration_ids_hidden'] ?? '');
         $integrationidshidden = array_filter(array_map('trim', $integrationidshidden));
 
         $this->integrationidshidden = $integrationidshidden;
-        $this->integrationids = json_decode($config['integration_ids'], true);
+        $this->integrationids = (array)json_decode($config['integration_ids'] ?? '[]', true);
 
         foreach ($config as $key => $value) {
             $k = str_replace('_', '', $key);
             if (property_exists($this, $k) && !isset($this->$k)) {
+                // Optional fields are stored as empty strings, which a typed property refuses.
+                $type = (new \ReflectionProperty($this, $k))->getType()->getName();
+                settype($value, $type);
                 $this->$k = $value;
             }
         }
+    }
+
+    /**
+     * Is a setting present, by its stored or property name.
+     * @param string $name
+     * @return bool
+     */
+    public function __isset($name) {
+        // Without this, empty() and ?? see every "name_with_underscores" as missing.
+        $name = str_replace('_', '', $name);
+        return isset($this->$name);
     }
 
     public function __get($name) {

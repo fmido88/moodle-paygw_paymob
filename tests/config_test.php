@@ -88,4 +88,28 @@ final class config_test extends advanced_testcase {
         $this->assertCount(1, $config->integration_ids_hidden);
         $this->assertSame([100], $config->integration_ids);
     }
+
+    public function test_empty_and_coalesce_see_underscore_names(): void {
+        $config = new config('enrol_fee', 'fee', $this->instanceid);
+
+        $this->assertFalse(empty($config->iframe_id));
+        $this->assertSame(5.0, $config->minimum_allowed ?? 0);
+        $this->assertTrue(isset($config->integration_ids_hidden));
+    }
+
+    public function test_blank_optional_fields_do_not_break_payments(): void {
+        global $DB;
+        $where = ['accountid' => $this->accountid, 'gateway' => 'paymob'];
+        $stored = json_decode($DB->get_field('payment_gateways', 'config', $where), true);
+        $stored['iframe_id'] = '';
+        $stored['minimum_allowed'] = '';
+        unset($stored['integration_ids']);
+        $DB->set_field('payment_gateways', 'config', json_encode($stored), $where);
+
+        $config = new config('enrol_fee', 'fee', $this->instanceid);
+
+        $this->assertTrue(empty($config->iframe_id));
+        $this->assertSame(0.0, $config->minimum_allowed);
+        $this->assertSame([], $config->integration_ids);
+    }
 }
