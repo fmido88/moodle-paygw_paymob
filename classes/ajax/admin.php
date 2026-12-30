@@ -23,8 +23,6 @@ use paygw_paymob\requester;
 use paygw_paymob\utils;
 use stdClass;
 
-defined('MOODLE_INTERNAL') || die();
-
 /**
  * Class admin
  *

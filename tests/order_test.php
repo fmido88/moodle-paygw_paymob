@@ -1,14 +1,43 @@
 <?php
+// This file is part of Moodle - http://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
 namespace paygw_paymob;
 
 use advanced_testcase;
 use core_payment\helper as payment_helper;
 
+/**
+ * Tests: order test.
+ *
+ * @package    paygw_paymob
+ * @category   test
+ * @copyright  2026 Mohammad Farouk
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
 final class order_test extends advanced_testcase {
+    /** @var int userid */
     protected int $userid;
+    /** @var int accountid */
     protected int $accountid;
+    /** @var int instanceid */
     protected int $instanceid;
 
+    /**
+     * Setup.
+     */
     protected function setUp(): void {
         parent::setUp();
         $this->resetAfterTest(true);
@@ -19,7 +48,10 @@ final class order_test extends advanced_testcase {
         global $DB;
 
         $this->userid = $this->getDataGenerator()->create_user()->id;
-        $account = payment_helper::save_payment_account((object)['name' => 'Paymob test account', 'idnumber' => 'paymob-test']);
+        $account = payment_helper::save_payment_account((object)[
+            'name' => 'Paymob test account',
+            'idnumber' => 'paymob-test',
+        ]);
         $this->accountid = $account->get('id');
 
         $gatewayconfig = json_encode([
@@ -54,6 +86,9 @@ final class order_test extends advanced_testcase {
         ]);
     }
 
+    /**
+     * Test order getters and amount cents.
+     */
     public function test_order_getters_and_amount_cents(): void {
         global $DB;
 
@@ -92,6 +127,9 @@ final class order_test extends advanced_testcase {
         $this->assertSame($this->instanceid, (int)$order->get_itemid());
     }
 
+    /**
+     * Test setters update db and intention id.
+     */
     public function test_setters_update_db_and_intention_id(): void {
         global $DB;
 
@@ -132,6 +170,9 @@ final class order_test extends advanced_testcase {
         $this->assertSame('9999', $DB->get_field('paygw_paymob_orders', 'payment_id', ['id' => $orderid]));
     }
 
+    /**
+     * Test add note data and get transaction ids.
+     */
     public function test_add_note_data_and_get_transaction_ids(): void {
         global $DB;
 
@@ -170,6 +211,9 @@ final class order_test extends advanced_testcase {
         $this->assertSame('wallet', reset($notes)->type);
     }
 
+    /**
+     * Test get order notes html returns formatted html.
+     */
     public function test_get_order_notes_html_returns_formatted_html(): void {
         global $DB;
 
@@ -203,6 +247,9 @@ final class order_test extends advanced_testcase {
         $this->assertStringContainsString('Approved', reset($notes)->html);
     }
 
+    /**
+     * Test instance form pm orderid falls back to note.
+     */
     public function test_instance_form_pm_orderid_falls_back_to_note(): void {
         global $DB;
 
@@ -243,6 +290,9 @@ final class order_test extends advanced_testcase {
         $this->assertSame($orderid, (int)$order->get_id());
     }
 
+    /**
+     * Test get orders filters by time.
+     */
     public function test_get_orders_filters_by_time(): void {
         global $DB;
 

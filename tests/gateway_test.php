@@ -1,15 +1,44 @@
 <?php
+// This file is part of Moodle - http://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
 namespace paygw_paymob;
 
 use advanced_testcase;
 use core_payment\helper as payment_helper;
 
+/**
+ * Tests: gateway test.
+ *
+ * @package    paygw_paymob
+ * @category   test
+ * @copyright  2026 Mohammad Farouk
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
 final class gateway_test extends advanced_testcase {
+    /**
+     * Setup.
+     */
     protected function setUp(): void {
         parent::setUp();
         $this->resetAfterTest(true);
     }
 
+    /**
+     * Test validate gateway form missing required fields.
+     */
     public function test_validate_gateway_form_missing_required_fields(): void {
         $form = $this->createMock(\core_payment\form\account_gateway::class);
         $data = (object)[
@@ -30,6 +59,9 @@ final class gateway_test extends advanced_testcase {
         $this->assertArrayHasKey('private_key', $errors);
     }
 
+    /**
+     * Test validate gateway form legacy skips public private.
+     */
     public function test_validate_gateway_form_legacy_skips_public_private(): void {
         $form = $this->createMock(\core_payment\form\account_gateway::class);
         $data = (object)[
@@ -60,9 +92,12 @@ final class gateway_test extends advanced_testcase {
 
         gateway::validate_gateway_form($form, $data, [], $errors);
 
-        $this->assertEmpty($errors, print_object($errors, return: true));
+        $this->assertEmpty($errors, var_export($errors, true));
     }
 
+    /**
+     * Test validate gateway form invalid public private.
+     */
     public function test_validate_gateway_form_invalid_public_private(): void {
         $form = $this->createMock(\core_payment\form\account_gateway::class);
         $data = (object)[
@@ -81,6 +116,9 @@ final class gateway_test extends advanced_testcase {
         $this->assertArrayHasKey('private_key', $errors);
     }
 
+    /**
+     * Test get available currencies from config.
+     */
     public function test_get_available_currencies_from_config(): void {
         $method = new \ReflectionMethod(gateway::class, 'get_available_currencies');
         $method->setAccessible(true);
@@ -92,6 +130,9 @@ final class gateway_test extends advanced_testcase {
         $this->assertSame(['EGP', 'USD'], $currencies);
     }
 
+    /**
+     * Test get js params returns data from form values.
+     */
     public function test_get_js_params_returns_data_from_form_values(): void {
         $method = new \ReflectionMethod(gateway::class, 'get_js_params');
         $method->setAccessible(true);
@@ -112,6 +153,9 @@ final class gateway_test extends advanced_testcase {
         $this->assertSame('hmacsecret', $data->hmac_hidden);
     }
 
+    /**
+     * Test get integration options returns empty without id.
+     */
     public function test_get_integration_options_returns_empty_without_id(): void {
         $_GET = [];
         $method = new \ReflectionMethod(gateway::class, 'get_integration_options');

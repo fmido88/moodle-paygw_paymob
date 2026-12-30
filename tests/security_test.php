@@ -1,9 +1,35 @@
 <?php
+// This file is part of Moodle - http://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
 namespace paygw_paymob;
 
 use advanced_testcase;
 
+/**
+ * Tests: security test.
+ *
+ * @package    paygw_paymob
+ * @category   test
+ * @copyright  2026 Mohammad Farouk
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
 final class security_test extends advanced_testcase {
+    /**
+     * Teardown.
+     */
     protected function tearDown(): void {
         parent::tearDown();
         $_GET = [];
@@ -12,6 +38,9 @@ final class security_test extends advanced_testcase {
         $_SERVER = [];
     }
 
+    /**
+     * Test filter var uses superglobals and cleaning.
+     */
     public function test_filter_var_uses_superglobals_and_cleaning(): void {
         $_GET['example'] = '<b>test</b>';
         $this->assertSame('test', security::filter_var('example', 'GET'));
@@ -21,6 +50,9 @@ final class security_test extends advanced_testcase {
         $this->assertSame('example.com', security::filter_var('HTTP_HOST', 'SERVER'));
     }
 
+    /**
+     * Test clean param recursively processes arrays and booleans.
+     */
     public function test_clean_param_recursively_processes_arrays_and_booleans(): void {
         $value = [
             'id' => '100',
@@ -38,6 +70,9 @@ final class security_test extends advanced_testcase {
         $this->assertSame('test', $cleaned['nested']['name']);
     }
 
+    /**
+     * Test verify hmac accept success.
+     */
     public function test_verify_hmac_accept_success(): void {
         $key = 'secretkey123456789';
         $data = [
@@ -90,6 +125,9 @@ final class security_test extends advanced_testcase {
         $this->assertTrue(security::verify_hmac($key, $data, null, $data['hmac']));
     }
 
+    /**
+     * Test verify hmac flash success.
+     */
     public function test_verify_hmac_flash_success(): void {
         $key = 'flashsecretkey12345';
         $intention = ['amount' => 10000, 'cents' => 100, 'id' => '987'];
@@ -98,6 +136,9 @@ final class security_test extends advanced_testcase {
         $this->assertTrue(security::verify_hmac($key, $data, $intention));
     }
 
+    /**
+     * Test verify legacy hmac get transaction success.
+     */
     public function test_verify_legacy_hmac_get_transaction_success(): void {
         $_SERVER['REQUEST_METHOD'] = 'GET';
 
@@ -153,6 +194,9 @@ final class security_test extends advanced_testcase {
         $this->assertTrue(security::verify_legacy_hmac($key, $data, 'TRANSACTION'));
     }
 
+    /**
+     * Test verify legacy hmac post token success.
+     */
     public function test_verify_legacy_hmac_post_token_success(): void {
         $_SERVER['REQUEST_METHOD'] = 'POST';
 

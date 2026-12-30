@@ -1,9 +1,35 @@
 <?php
+// This file is part of Moodle - http://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
 namespace paygw_paymob;
 
 use advanced_testcase;
 
+/**
+ * Tests: legacy requester test.
+ *
+ * @package    paygw_paymob
+ * @category   test
+ * @copyright  2026 Mohammad Farouk
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
 final class legacy_requester_test extends advanced_testcase {
+    /**
+     * Teardown.
+     */
     protected function tearDown(): void {
         parent::tearDown();
         $curlclass = new \ReflectionClass('\curl');
@@ -14,6 +40,9 @@ final class legacy_requester_test extends advanced_testcase {
         $USER->profile = [];
     }
 
+    /**
+     * Test legacy request token success.
+     */
     public function test_legacy_request_token_success(): void {
         \curl::mock_response(json_encode(['token' => 'token_abc']));
         \curl::mock_response(json_encode(['token' => 'token_abc']));
@@ -24,6 +53,9 @@ final class legacy_requester_test extends advanced_testcase {
         $this->assertSame('token_abc', $token);
     }
 
+    /**
+     * Test legacy request token failure.
+     */
     public function test_legacy_request_token_failure(): void {
         \curl::mock_response(json_encode(['message' => 'Invalid API key']));
         \curl::mock_response(json_encode(['message' => 'Invalid API key']));
@@ -34,6 +66,9 @@ final class legacy_requester_test extends advanced_testcase {
         $this->assertFalse($result);
     }
 
+    /**
+     * Test legacy request order success.
+     */
     public function test_legacy_request_order_success(): void {
         \curl::mock_response(json_encode(['id' => 123]));
         \curl::mock_response(json_encode(['token' => 'token_abc']));
@@ -50,6 +85,9 @@ final class legacy_requester_test extends advanced_testcase {
         $this->assertSame(123, $orderid);
     }
 
+    /**
+     * Test legacy request payment key success.
+     */
     public function test_legacy_request_payment_key_success(): void {
         $this->resetAfterTest();
         $this->setUser($this->getDataGenerator()->create_user(['country' => 'EG']));
@@ -73,6 +111,9 @@ final class legacy_requester_test extends advanced_testcase {
         $this->assertSame('payment_token_xyz', $result->paytoken);
     }
 
+    /**
+     * Test legacy request kiosk id success.
+     */
     public function test_legacy_request_kiosk_id_success(): void {
         \curl::mock_response(json_encode([
             'pending' => true,
@@ -99,6 +140,9 @@ final class legacy_requester_test extends advanced_testcase {
         $this->assertSame(789, $result->orderid);
     }
 
+    /**
+     * Test legacy host path constrained.
+     */
     public function test_legacy_host_path_constrained(): void {
         $reflection = new \ReflectionClass(legacy_requester::class);
         $hostconst = $reflection->getConstant('HOST');

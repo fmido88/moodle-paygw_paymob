@@ -43,16 +43,29 @@ class config {
      * @var string
      */
     public readonly string $hmac;
+    /** @var string hmachidden */
     public readonly string $hmachidden;
+    /** @var string publickey */
     public readonly string $publickey;
+    /** @var string privatekey */
     public readonly string $privatekey;
+    /** @var array integrationidshidden */
     public readonly array $integrationidshidden;
+    /** @var array integrationids */
     public readonly array $integrationids;
+    /** @var int iframeid */
     public readonly int $iframeid;
+    /** @var float minimumallowed */
     public readonly float $minimumallowed;
+    /**
+     * Construct.
+     */
     public function __construct(
+        /** @var string component */
         public readonly string $component,
+        /** @var string paymentarea */
         public readonly string $paymentarea,
+        /** @var int itemid */
         public readonly int $itemid
     ) {
         $config = helper::get_gateway_configuration($component, $paymentarea, $itemid, 'paymob');
@@ -93,6 +106,10 @@ class config {
         return isset($this->$name);
     }
 
+    /**
+     * Get.
+     * @param mixed $name
+     */
     public function __get($name) {
         $name = str_replace('_', '', $name);
         if (isset($this->$name)) {

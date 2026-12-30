@@ -1,14 +1,43 @@
 <?php
+// This file is part of Moodle - http://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
 namespace paygw_paymob;
 
 use advanced_testcase;
 use core_payment\helper as payment_helper;
 
+/**
+ * Tests: callback test.
+ *
+ * @package    paygw_paymob
+ * @category   test
+ * @copyright  2026 Mohammad Farouk
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
 final class callback_test extends advanced_testcase {
+    /** @var int userid */
     protected int $userid;
+    /** @var int accountid */
     protected int $accountid;
+    /** @var int instanceid */
     protected int $instanceid;
 
+    /**
+     * Setup.
+     */
     protected function setUp(): void {
         parent::setUp();
         $this->resetAfterTest(true);
@@ -19,7 +48,10 @@ final class callback_test extends advanced_testcase {
         global $DB;
 
         $this->userid = $this->getDataGenerator()->create_user()->id;
-        $account = payment_helper::save_payment_account((object)['name' => 'Paymob callback account', 'idnumber' => 'paymob-cb']);
+        $account = payment_helper::save_payment_account((object)[
+            'name' => 'Paymob callback account',
+            'idnumber' => 'paymob-cb',
+        ]);
         $this->accountid = $account->get('id');
 
         $gatewayconfig = json_encode([
@@ -54,8 +86,11 @@ final class callback_test extends advanced_testcase {
         ]);
     }
 
-    protected function createOrder(): int {
-        global $DB, $LANG;
+    /**
+     * Create order.
+     */
+    protected function create_order(): int {
+        global $DB;
 
         $paymentid = payment_helper::save_payment(
             $this->accountid,
@@ -83,7 +118,12 @@ final class callback_test extends advanced_testcase {
         return $orderid;
     }
 
-    protected function generateAcceptHmac($data, $key): string {
+    /**
+     * Generate accept hmac.
+     * @param mixed $data
+     * @param mixed $key
+     */
+    protected function generate_accept_hmac($data, $key): string {
         $data['order'] = $data['order']['id'];
         $data['is_3d_secure'] = $data['is_3d_secure'] ? 'true' : 'false';
         $data['is_auth'] = $data['is_auth'] ? 'true' : 'false';
@@ -123,10 +163,13 @@ final class callback_test extends advanced_testcase {
         return hash_hmac('sha512', $str, $key);
     }
 
+    /**
+     * Test accept webhook with mocked success response.
+     */
     public function test_accept_webhook_with_mocked_success_response(): void {
         global $_SERVER, $_REQUEST;
 
-        $orderid = $this->createOrder();
+        $orderid = $this->create_order();
 
         $data = [
             'type' => 'TRANSACTION',
@@ -153,7 +196,7 @@ final class callback_test extends advanced_testcase {
         ];
 
         $_SERVER['REQUEST_METHOD'] = 'POST';
-        $_REQUEST['hmac'] = $this->generateAcceptHmac($data['obj'], 'hmackey123456789012345678901234');
+        $_REQUEST['hmac'] = $this->generate_accept_hmac($data['obj'], 'hmackey123456789012345678901234');
 
         $order = new order($orderid);
         $initialstatus = $order->get_status();
@@ -174,10 +217,13 @@ final class callback_test extends advanced_testcase {
         $this->assertSame('success', $order->get_status());
     }
 
+    /**
+     * Test accept webhook processing status.
+     */
     public function test_accept_webhook_processing_status(): void {
         global $_SERVER, $_REQUEST;
 
-        $orderid = $this->createOrder();
+        $orderid = $this->create_order();
         $_SERVER['REQUEST_METHOD'] = 'POST';
 
         $data = [
@@ -204,7 +250,7 @@ final class callback_test extends advanced_testcase {
             ],
         ];
 
-        $_REQUEST['hmac'] = $this->generateAcceptHmac($data['obj'], 'hmackey123456789012345678901234');
+        $_REQUEST['hmac'] = $this->generate_accept_hmac($data['obj'], 'hmackey123456789012345678901234');
 
         $order = new order($orderid);
         $status = utils::get_order_status($data['obj']);
@@ -214,10 +260,13 @@ final class callback_test extends advanced_testcase {
         $this->assertSame('pending', $order->get_status());
     }
 
+    /**
+     * Test flash webhook validates intention id and amount.
+     */
     public function test_flash_webhook_validates_intention_id_and_amount(): void {
         global $_SERVER, $_REQUEST;
 
-        $orderid = $this->createOrder();
+        $orderid = $this->create_order();
 
         $intentionid = '999_' . time();
         $cents = 100;
@@ -246,8 +295,11 @@ final class callback_test extends advanced_testcase {
         ));
     }
 
+    /**
+     * Test callback order status transitions.
+     */
     public function test_callback_order_status_transitions(): void {
-        $orderid = $this->createOrder();
+        $orderid = $this->create_order();
         $order = new order($orderid);
 
         $this->assertTrue($order->verify_order_changeable(false, 'processing'));

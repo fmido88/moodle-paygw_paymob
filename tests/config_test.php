@@ -1,12 +1,40 @@
 <?php
+// This file is part of Moodle - http://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
 namespace paygw_paymob;
 
 use advanced_testcase;
 
+/**
+ * Tests: config test.
+ *
+ * @package    paygw_paymob
+ * @category   test
+ * @copyright  2026 Mohammad Farouk
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
 final class config_test extends advanced_testcase {
+    /** @var int accountid */
     protected int $accountid;
+    /** @var int instanceid */
     protected int $instanceid;
 
+    /**
+     * Setup.
+     */
     protected function setUp(): void {
         parent::setUp();
         $this->resetAfterTest(true);
@@ -15,7 +43,11 @@ final class config_test extends advanced_testcase {
 
         global $DB;
 
-        $account = \core_payment\helper::save_payment_account((object)['name' => 'Config test', 'idnumber' => 'config-test', 'enabled' => 1]);
+        $account = \core_payment\helper::save_payment_account((object)[
+            'name' => 'Config test',
+            'idnumber' => 'config-test',
+            'enabled' => 1,
+        ]);
         $this->accountid = $account->get('id');
 
         $gatewayconfig = json_encode([
@@ -52,6 +84,9 @@ final class config_test extends advanced_testcase {
         ]);
     }
 
+    /**
+     * Test config loads from gateway.
+     */
     public function test_config_loads_from_gateway(): void {
         $config = new config('enrol_fee', 'fee', $this->instanceid);
 
@@ -64,6 +99,9 @@ final class config_test extends advanced_testcase {
         $this->assertSame(5.0, $config->minimum_allowed);
     }
 
+    /**
+     * Test config magic getter with underscore replacement.
+     */
     public function test_config_magic_getter_with_underscore_replacement(): void {
         $config = new config('enrol_fee', 'fee', $this->instanceid);
 
@@ -73,6 +111,9 @@ final class config_test extends advanced_testcase {
         $this->assertSame('egy_pk_test_1234', $config->api_key);
     }
 
+    /**
+     * Test config readonly properties.
+     */
     public function test_config_readonly_properties(): void {
         $config = new config('enrol_fee', 'fee', $this->instanceid);
 
@@ -80,6 +121,9 @@ final class config_test extends advanced_testcase {
         $config->legacy = true;
     }
 
+    /**
+     * Test config integration ids arrays.
+     */
     public function test_config_integration_ids_arrays(): void {
         $config = new config('enrol_fee', 'fee', $this->instanceid);
 
@@ -89,6 +133,9 @@ final class config_test extends advanced_testcase {
         $this->assertSame([100], $config->integration_ids);
     }
 
+    /**
+     * Test empty and coalesce see underscore names.
+     */
     public function test_empty_and_coalesce_see_underscore_names(): void {
         $config = new config('enrol_fee', 'fee', $this->instanceid);
 
@@ -97,6 +144,9 @@ final class config_test extends advanced_testcase {
         $this->assertTrue(isset($config->integration_ids_hidden));
     }
 
+    /**
+     * Test blank optional fields do not break payments.
+     */
     public function test_blank_optional_fields_do_not_break_payments(): void {
         global $DB;
         $where = ['accountid' => $this->accountid, 'gateway' => 'paymob'];
@@ -113,6 +163,9 @@ final class config_test extends advanced_testcase {
         $this->assertSame([], $config->integration_ids);
     }
 
+    /**
+     * Test missing fields read as blank.
+     */
     public function test_missing_fields_read_as_blank(): void {
         global $DB;
         $where = ['accountid' => $this->accountid, 'gateway' => 'paymob'];

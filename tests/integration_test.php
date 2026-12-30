@@ -1,14 +1,54 @@
 <?php
+// This file is part of Moodle - http://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
+/**
+ * Test file for the Paymob gateway.
+ *
+ * @package    paygw_paymob
+ * @category   test
+ * @copyright  2026 Mohammad Farouk
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
 namespace paygw_paymob;
+
+defined('MOODLE_INTERNAL') || die();
 
 use advanced_testcase;
 use core_payment\helper as payment_helper;
 
+/**
+ * Tests: integration test.
+ *
+ * @package    paygw_paymob
+ * @category   test
+ * @copyright  2026 Mohammad Farouk
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
 final class integration_test extends advanced_testcase {
+    /** @var int userid */
     protected int $userid;
+    /** @var int accountid */
     protected int $accountid;
+    /** @var int instanceid */
     protected int $instanceid;
 
+    /**
+     * Setup.
+     */
     protected function setUp(): void {
         parent::setUp();
         $this->resetAfterTest(true);
@@ -20,7 +60,11 @@ final class integration_test extends advanced_testcase {
 
         $this->userid = $this->getDataGenerator()->create_user()->id;
         self::setUser(\core_user::get_user($this->userid));
-        $account = payment_helper::save_payment_account((object)['name' => 'Paymob integration test', 'idnumber' => 'paymob-int', 'enabled' => 1]);
+        $account = payment_helper::save_payment_account((object)[
+            'name' => 'Paymob integration test',
+            'idnumber' => 'paymob-int',
+            'enabled' => 1,
+        ]);
         $this->accountid = $account->get('id');
 
         $gatewayconfig = json_encode([
@@ -56,6 +100,9 @@ final class integration_test extends advanced_testcase {
         ]);
     }
 
+    /**
+     * Test full payment workflow legacy api.
+     */
     public function test_full_payment_workflow_legacy_api(): void {
         global $DB;
 
@@ -80,6 +127,9 @@ final class integration_test extends advanced_testcase {
         $this->assertNotEmpty($payment);
     }
 
+    /**
+     * Test order complete changes enrollment.
+     */
     public function test_order_complete_changes_enrollment(): void {
         global $DB;
 
@@ -118,6 +168,9 @@ final class integration_test extends advanced_testcase {
         $this->assertTrue($isenrolled);
     }
 
+    /**
+     * Test multiple transactions per order.
+     */
     public function test_multiple_transactions_per_order(): void {
         global $DB;
 
@@ -156,6 +209,9 @@ final class integration_test extends advanced_testcase {
         $this->assertSame(['1003', '1002', '1001'], $tranids);
     }
 
+    /**
+     * Test get supported currencies reflects gateway config.
+     */
     public function test_get_supported_currencies_reflects_gateway_config(): void {
         $currencies = gateway::get_supported_currencies();
 
@@ -164,6 +220,9 @@ final class integration_test extends advanced_testcase {
         $this->assertContains('EGP', $currencies);
     }
 
+    /**
+     * Test order state transitions valid.
+     */
     public function test_order_state_transitions_valid(): void {
         global $DB;
 
@@ -191,33 +250,50 @@ final class integration_test extends advanced_testcase {
 
         $order = new order($orderid);
 
-        // intended -> pending is allowed
+        // Intended to pending is allowed.
         $this->assertTrue($order->verify_order_changeable(false, 'pending'));
         $order->update_status('pending');
 
-        // pending -> processing is allowed
+        // Pending to processing is allowed.
         $this->assertTrue($order->verify_order_changeable(false, 'processing'));
         $order->update_status('processing');
 
-        // processing -> success is allowed
+        // Processing to success is allowed.
         $this->assertTrue($order->verify_order_changeable(false, 'success'));
         $order->update_status('success');
 
-        // success -> pending is not allowed
+        // Success to pending is not allowed.
         $this->assertFalse($order->verify_order_changeable(false, 'pending'));
 
-        // void is allowed on success with special status flag
+        // Void is allowed on success with special status flag.
         $order->update_status('success', false);
         $this->assertTrue($order->verify_order_changeable(false, 'voided'));
     }
 }
 
+/**
+ * Tests: testable payment legacy.
+ *
+ * @package    paygw_paymob
+ * @category   test
+ * @copyright  2026 Mohammad Farouk
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
 class testable_payment_legacy extends payment {
-    public object $fake_response;
+    /** @var object fakeresponse */
+    public object $fakeresponse;
+    /** @var bool requested */
     public bool $requested = false;
 
+    /**
+     * Request.
+     * @param mixed $action
+     * @param mixed $data
+     * @param mixed $method
+     * @param mixed $authheader
+     */
     protected function request($action, $data = [], $method = 'post', $authheader = null) {
         $this->requested = true;
-        return $this->fake_response ?? (object)[];
+        return $this->fakeresponse ?? (object)[];
     }
 }

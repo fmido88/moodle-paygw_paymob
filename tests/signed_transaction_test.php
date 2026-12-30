@@ -29,6 +29,9 @@ final class signed_transaction_test extends \advanced_testcase {
     /** @var int the enrolment instance that costs 100 EGP */
     private int $itemid;
 
+    /**
+     * Setup.
+     */
     protected function setUp(): void {
         global $CFG, $DB;
         parent::setUp();
@@ -93,12 +96,18 @@ final class signed_transaction_test extends \advanced_testcase {
         ];
     }
 
+    /**
+     * Test full payment is delivered.
+     */
     public function test_full_payment_is_delivered(): void {
         $order = $this->create_order();
         $this->assertNull($order->apply_signed_transaction($this->transaction(), 'success'));
         $this->assertSame('success', $order->get_status());
     }
 
+    /**
+     * Test underpayment is not delivered.
+     */
     public function test_underpayment_is_not_delivered(): void {
         global $DB;
         $order = $this->create_order();
@@ -107,6 +116,9 @@ final class signed_transaction_test extends \advanced_testcase {
         $this->assertSame(0, $DB->count_records('payments', ['gateway' => 'paymob']));
     }
 
+    /**
+     * Test one payment cannot pay two orders.
+     */
     public function test_one_payment_cannot_pay_two_orders(): void {
         global $DB;
         $paid = $this->create_order();
@@ -122,6 +134,9 @@ final class signed_transaction_test extends \advanced_testcase {
         $this->assertSame(1, $DB->count_records('payments', ['gateway' => 'paymob']));
     }
 
+    /**
+     * Test refund of the same order.
+     */
     public function test_refund_of_the_same_order(): void {
         $order = $this->create_order();
         $order->apply_signed_transaction($this->transaction(), 'success');
@@ -196,6 +211,9 @@ final class signed_transaction_test extends \advanced_testcase {
         return hash_hmac('sha512', $text . utils::bool_to_string($obj['success']), $key);
     }
 
+    /**
+     * Test hmac with empty key is refused.
+     */
     public function test_hmac_with_empty_key_is_refused(): void {
         $this->assertFalse(security::verify_hmac('', ['obj' => []], null, hash_hmac('sha512', '', '')));
     }
